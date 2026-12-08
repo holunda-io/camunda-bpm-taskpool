@@ -125,6 +125,7 @@ nav:
       - Tasklist URL Resolver: reference-guide/components/other-tasklist-url-resolver.md
       - Variable Serializer: reference-guide/components/other-variable-serializer.md
       - Bus Jackson: reference-guide/components/other-bus-jackson.md
+      - Bus Jackson 3: reference-guide/components/other-bus-jackson3.md
     - Configuration Overview: reference-guide/configuration/index.md
     - Configuration:
       - Mongo DB View Configuration: reference-guide/configuration/view-mongo.md

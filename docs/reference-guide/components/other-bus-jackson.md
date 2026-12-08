@@ -1,5 +1,7 @@
 ### Purpose
 
+For Jackson 3 applications, see [Bus Jackson 3](other-bus-jackson3.md).
+
 This helper component is for Axon buses (command, event, and query) configured to use Jackson for message serialization.
 It provides Jackson modules for serialising classes used by Polyflow.
 
