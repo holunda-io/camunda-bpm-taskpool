@@ -30,6 +30,10 @@ blocker. Do not add the Axoniq message-transformation module or drop legacy
 XML/JSON support to make compilation pass. Any custom replacement for the
 removed upcaster APIs requires its own design and replay tests.
 
+[ADR-012](./012-temporarily-disable-legacy-upcasters.md) temporarily supersedes
+the requirement to keep these transformations active while migration continues;
+their source and assertions remain commented in place for restoration.
+
 ## Consequences
 
 The event modules depend on `axon-eventsourcing` for event-tag annotations.

@@ -2,13 +2,13 @@
 
 ## ▶︎ RESUME HERE
 
-- next: Resolve the open-source historic-event compatibility prerequisite before resuming the aggregate recipe.
+- next: Resolve Spring Boot 4.2.0 Testcontainers coordinates and remaining Framework 5 aggregate/configuration errors; restore historic-event compatibility before deployment.
 - recipe-loop: aggregate (1/8)
 - recipe: aggregate
 - source: io.holunda.polyflow.datapool.core.business.DataEntryAggregate
 - verify: ./mvnw -B -DskipTests compile
-- tree: dirty; preexisting OpenRewrite changes remain outside the focused message-identity commit
-- awaiting-caller: no; user requested the compatibility-blocker assessment, now documented
+- tree: existing migration checkpoint committed as 51d46b97a; temporary upcaster disablement recorded in the next commit
+- awaiting-caller: no; user authorized checkpoint and temporary upcaster disablement
 
 ## Selection arguments (frozen frame)
 
@@ -40,7 +40,7 @@ note: Continue existing rewrite output. Retain open-source Axon Framework 5.4.3,
 
 | # | recipe | source | status | last-commit | notes |
 |---|--------|--------|--------|-------------|-------|
-| 1 | aggregate | `core/datapool/datapool-core/src/main/kotlin/io/holunda/polyflow/datapool/core/business/DataEntryAggregate.kt` | blocked | — | prerequisite-not-compiling: removed upcaster APIs |
+| 1 | aggregate | `core/datapool/datapool-core/src/main/kotlin/io/holunda/polyflow/datapool/core/business/DataEntryAggregate.kt` | blocked | — | prerequisite-not-compiling: remaining Kotlin annotations/repository APIs; upcasters temporarily disabled |
 | 2 | aggregate | `core/taskpool/taskpool-core/src/main/kotlin/io/holunda/polyflow/taskpool/core/process/ProcessDefinitionAggregate.kt` | pending | — | Not processed; prerequisite assessment precedes recipe execution |
 | 3 | aggregate | `core/taskpool/taskpool-core/src/main/kotlin/io/holunda/polyflow/taskpool/core/process/ProcessInstanceAggregate.kt` | pending | — | Not processed; prerequisite assessment precedes recipe execution |
 | 4 | aggregate | `core/taskpool/taskpool-core/src/main/kotlin/io/holunda/polyflow/taskpool/core/task/TaskAggregate.kt` | pending | — | Not processed; prerequisite assessment precedes recipe execution |
@@ -74,7 +74,7 @@ note: Continue existing rewrite output. Retain open-source Axon Framework 5.4.3,
 
 The isolated profile was removed after passing; re-create it through the isolated-test helper to rerun that command. It compiled the four event API source files and one test file using temporary copied Kotlin source roots. The two other test commands require locally installed reactor prerequisites, because the parent's fixed failIfNoTests setting rejects focused test selectors in prerequisite modules.
 
-## Final compile status
+## Initial compile status (before temporary disablement)
 
 Normal compile fails in `core/taskpool/taskpool-event` with 114 unique source diagnostics, primarily unresolved upcaster APIs and cascading inference errors. Later reactor modules are not verified. Log: `/tmp/polyflow-af5-normal-compile.log`.
 This is a paused migration, not an exhausted recipe queue or a deployable result.
@@ -123,3 +123,18 @@ Before checkpointing, attempted the required Maven Detekt goal for all 19 module
 - `view_view-api`: passed.
 
 Blocked checks fail before Detekt due to missing reactor snapshot dependencies or missing Testcontainers dependency versions. The current root reactor cannot load the Liquibase, JPA-view and Mongo-view POMs. This checkpoint does not claim successful compilation or tests for all migration changes.
+
+## Current state after temporary upcaster disablement
+
+- Caller authorized committing the existing migration and commenting out upcasters for now; confirmed that the Spring Boot 4.2.0 version change was intentional.
+- Existing migration checkpoint: `51d46b97a` (130 files including progress/learnings).
+- Commented Taskpool/Datapool upcaster implementations, factories, helpers and dependent tests in place; commented Datapool import and Spring registration. No Maven source/test exclusions or no-op replacements.
+- Verified all 15 commented files preserve the original source/assertion lines from the checkpoint exactly, ignoring their new line-comment prefixes.
+- `./mvnw -B -f core/taskpool/taskpool-event/pom.xml clean test`: green, **3 tests run**, 0 failures/errors/skips. This is now a full module run, without isolated profiles; upcaster tests are commented and not counted.
+- `./mvnw -B -f core/taskpool/taskpool-event/pom.xml -P detekt antrun:run@detekt`: green.
+- `./mvnw -B -f core/datapool/datapool-core/pom.xml -P detekt antrun:run@detekt`: blocked before Detekt by missing local `polyflow-liquibase:4.7.1-SNAPSHOT`.
+- `./mvnw -B -f core/datapool/datapool-core/pom.xml compile -Dmaven.test.skip=true`: fails in Kotlin kapt on existing Java-class-valued entity annotation expressions (`Unsupported compile-time value CALL ... <get-java>`).
+- Root reactor still cannot load the Liquibase/JPA-view/Mongo-view POMs: Spring Boot 4.2.0 manages Testcontainers 2.0.5 with renamed artifacts, while those POMs use old artifact IDs.
+- ADR-012 records the temporary exception to ADR-011. Historic XML/JSON replay is not supported by this checkpoint. No stored events or tracking tokens were changed.
+
+The initial recipe result above is historical. The missing upcaster API compile failure is bypassed with caller authorization; aggregate/configuration migration and historic-event compatibility are unfinished.

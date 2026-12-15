@@ -1,7 +1,8 @@
 # Axon Framework 5 migration
 
 The migration targets open-source Axon Framework 5.4.3 and retains Spring-based
-configuration, event-sourced aggregates and the existing projections. OpenRewrite
+configuration, event-sourced aggregates and the existing projections. The current
+checkpoint also upgrades Spring Boot to 4.2.0. OpenRewrite
 has already run. Manual migration and verification are tracked in
 `.axon4to5-migration/progress.md`; the complete build must pass before deployment.
 
@@ -36,6 +37,22 @@ remaining work and validation status before upgrading a consuming application.
 
 ## Open-source upcaster compatibility blocker
 
+### Temporary migration state
+
+Taskpool and Datapool upcaster implementations, chain factories, helpers and
+their tests are currently **commented out**. Datapool's Spring upcaster import
+and registration are also commented out. Their complete source and assertions
+remain in place under `TODO(axon5-upcasters)` markers for restoration. There is
+no configuration switch that re-enables them; they require a compatible
+implementation first. The commented tests are not compiled or executed.
+
+Historic event renames, XML repairs and missing-field transformations are
+therefore unavailable. Do not rely on this checkpoint to replay historic
+event stores. This temporary state lets other migration work proceed and does
+not alter stored events or tracking tokens.
+
+### Compatibility requirements for restoration
+
 Axon Framework 5.4.3 does not contain `SingleEventUpcaster`,
 `IntermediateEventRepresentation`, `SimpleSerializedType` or `EventUpcasterChain`.
 OpenRewrite changed their package prefix from `serialization` to `conversion`,
@@ -60,8 +77,8 @@ Polyflow needs more than an import replacement:
 
 The existing XML tests use XStream. A Jackson XML converter is not automatically
 compatible with XStream XML, including Camunda variable-map type information.
-The tests and original transformations remain in place pending a verified
-replacement.
+The tests and original transformations remain commented in place pending a
+verified replacement.
 
 Staying on open-source Axon Framework therefore requires a separately designed
 and tested compatibility implementation, potentially using the public
@@ -71,6 +88,12 @@ type and version, preserve type renames, and integrate with event-store reads
 and handler conversion. Defaults alone have not been shown to preserve these
 behaviors. No such adapter or stored-data rewrite is introduced by this change.
 
-The complete build remains blocked at the Taskpool event module until this is
-resolved. Passing the focused message-identity tests does not establish historic
-event replay compatibility or complete the aggregate migration.
+Commenting out upcasters removes their unresolved APIs from compilation; it
+does not establish historic-event replay compatibility or complete the aggregate
+migration. Other Framework 5 APIs still require adaptation.
+
+Spring Boot 4.2.0 also manages Testcontainers 2, whose artifact names now carry
+the `testcontainers-` prefix. The remaining old artifact names in the Liquibase,
+JPA-view and Mongo-view POMs currently prevent the root Maven reactor from
+loading. The Testcontainers dependencies and container imports need a separate
+migration. See the [Testcontainers 2.0 release notes](https://github.com/testcontainers/testcontainers-java/releases/tag/2.0.0).

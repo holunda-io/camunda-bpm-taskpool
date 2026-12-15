@@ -85,3 +85,17 @@ truth for state.
 **Where:** bom/parent/pom.xml, integration/common/liquibase/pom.xml, view/jpa/pom.xml, view/mongo/pom.xml
 **Surprise:** The current migration tree selects Spring Boot 4.2.0. Maven cannot load the full reactor because the old Testcontainers artifact coordinates no longer have managed versions in several modules; even a reactor-wide Detekt invocation stops at model validation.
 **Resolution:** Run the required Detekt command separately against each changed Kotlin module POM, record failures, and checkpoint the existing incomplete migration as explicitly requested. Do not mix unrelated dependency repairs into temporarily disabling upcasters.
+
+## 2026-12-15 — Caller explicitly deferred historic-event compatibility
+**Recipe:** —
+**Trigger:** other:caller-scope-change
+**Where:** Taskpool and Datapool upcaster packages
+**Surprise:** The caller requested checkpointing the incomplete migration and temporarily commenting out the upcasters rather than implementing a compatibility layer now.
+**Resolution:** Checkpoint 51d46b97a preserves the existing migration including Spring Boot 4.2.0. Comment all 15 upcaster/helper/test source files and Datapool registration, retaining their exact original lines and assertions for restoration. Document the temporary loss of historic-event transformation in ADR-012 and the reference guide. The full Taskpool event module passes clean test with 3 active tests; the commented tests are not counted.
+
+## 2026-12-15 — Datapool Core reaches a Kotlin annotation compilation failure
+**Recipe:** —
+**Trigger:** compile-error
+**Where:** core/datapool/datapool-core
+**Surprise:** A standalone compile after disabling upcasters fails in Kotlin kapt with `IllegalStateException: Unsupported compile-time value CALL ... <get-java> ... kotlin.String`, before normal source diagnostics. The existing rewritten entity stereotype uses Java-class expressions in Kotlin annotation arguments.
+**Resolution:** Record the separate preexisting annotation-migration blocker without expanding the caller's checkpoint/upcaster task. The Datapool Core Maven Detekt goal is also blocked by the missing local polyflow-liquibase snapshot. Log: /tmp/polyflow-af5-without-datapool-upcasters-compile.log.

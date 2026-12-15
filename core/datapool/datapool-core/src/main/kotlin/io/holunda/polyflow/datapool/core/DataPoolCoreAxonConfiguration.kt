@@ -4,7 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import io.holunda.polyflow.bus.jackson.JsonAutoDetectAnyVisibility
 import io.holunda.polyflow.datapool.core.business.CreateOrUpdateCommandHandler
 import io.holunda.polyflow.datapool.core.business.DataEntryAggregate
-import io.holunda.polyflow.datapool.core.business.upcaster.DataEntryCreatedEventUpcaster
+// TODO(axon5-upcasters): Restore this registration with the compatible upcaster implementation.
+// import io.holunda.polyflow.datapool.core.business.upcaster.DataEntryCreatedEventUpcaster
 import io.holunda.polyflow.datapool.core.repository.FirstEventOnlyEventSourcingRepository
 import org.axonframework.common.caching.Cache
 import org.axonframework.common.caching.WeakReferenceCache
@@ -27,7 +28,7 @@ import org.springframework.context.annotation.Import
 @Import(
   DataEntryAggregate::class,
   CreateOrUpdateCommandHandler::class,
-  DataEntryCreatedEventUpcaster::class
+  // DataEntryCreatedEventUpcaster::class
 )
 class DataPoolCoreAxonConfiguration {
   /**
