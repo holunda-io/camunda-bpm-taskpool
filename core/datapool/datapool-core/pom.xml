@@ -32,10 +32,12 @@
     <dependency>
       <groupId>org.axonframework</groupId>
       <artifactId>axon-eventsourcing</artifactId>
+      <version>5.4.3</version>
     </dependency>
     <dependency>
-      <groupId>org.axonframework</groupId>
+      <groupId>org.axonframework.extensions.spring</groupId>
       <artifactId>axon-spring</artifactId>
+      <version>5.4.3</version>
     </dependency>
     <!-- DOM4J for upcasters -->
     <dependency>
@@ -70,7 +72,7 @@
       <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>org.axonframework</groupId>
+      <groupId>org.axonframework.extensions.spring</groupId>
       <artifactId>axon-spring-boot-starter</artifactId>
       <scope>test</scope>
       <exclusions>
@@ -79,6 +81,7 @@
           <artifactId>axon-server-connector</artifactId>
         </exclusion>
       </exclusions>
+      <version>5.4.3</version>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>

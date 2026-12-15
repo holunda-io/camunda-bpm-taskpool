@@ -5,10 +5,10 @@ import io.holunda.camunda.taskpool.api.task.AssignTaskCommand
 import io.holunda.camunda.taskpool.api.task.CreateTaskCommand
 import io.holunda.camunda.taskpool.api.task.ProcessReference
 import io.holunda.polyflow.taskpool.sender.SenderProperties
-import org.axonframework.commandhandling.CommandCallback
-import org.axonframework.commandhandling.GenericCommandMessage
-import org.axonframework.commandhandling.GenericCommandResultMessage
-import org.axonframework.commandhandling.gateway.CommandGateway
+import org.axonframework.messaging.commandhandling.CommandCallback
+import org.axonframework.messaging.commandhandling.GenericCommandMessage
+import org.axonframework.messaging.commandhandling.GenericCommandResultMessage
+import org.axonframework.messaging.commandhandling.gateway.CommandGateway
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.ArgumentCaptor
@@ -61,7 +61,7 @@ class AxonCommandListGatewayTest {
     val callbackMatcher: ArgumentCaptor<CommandCallback<CreateTaskCommand, String>> =
       ArgumentCaptor.forClass(CommandCallback::class.java) as ArgumentCaptor<CommandCallback<CreateTaskCommand, String>>
 
-    Mockito.doNothing().`when`(commandGateway).send(eq(createTaskCommand), callbackMatcher.capture())
+    Mockito.doNothing().`when`().command(commandGateway).send(eq(createTaskCommand), callbackMatcher.capture())
 
     // send the commands
     wrapper.sendToGateway(listOf(createTaskCommand, assignTaskCommand))

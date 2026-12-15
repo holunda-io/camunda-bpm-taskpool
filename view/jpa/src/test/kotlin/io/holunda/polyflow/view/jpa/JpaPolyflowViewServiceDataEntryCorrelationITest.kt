@@ -11,7 +11,7 @@ import io.holunda.camunda.variable.serializer.serialize
 import io.holunda.polyflow.view.jpa.itest.TestApplication
 import io.holunda.polyflow.view.query.data.DataEntriesQuery
 import org.assertj.core.api.Assertions.assertThat
-import org.axonframework.messaging.MetaData
+import org.axonframework.messaging.core.Metadata
 import org.camunda.bpm.engine.variable.Variables
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -78,7 +78,7 @@ internal class JpaPolyflowViewServiceDataEntryCorrelationITest {
           logNotes = "Created the entry"
         )
       ),
-      metaData = MetaData.emptyInstance(),
+      metaData = Metadata.emptyInstance(),
       eventTimestamp = now
     )
 
@@ -104,7 +104,7 @@ internal class JpaPolyflowViewServiceDataEntryCorrelationITest {
         ),
         correlations = Variables.createVariables().addCorrelation("io.polyflow.test", id1)
       ),
-      metaData = MetaData.emptyInstance(),
+      metaData = Metadata.emptyInstance(),
       eventTimestamp = now
     )
   }

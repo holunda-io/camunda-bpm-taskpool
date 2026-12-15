@@ -23,10 +23,6 @@
       <artifactId>axon-messaging</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.axonframework</groupId>
-      <artifactId>axon-configuration</artifactId>
-    </dependency>
-    <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter</artifactId>
       <scope>provided</scope>
@@ -83,6 +79,7 @@
           <pluginOptions>
             <option>all-open:annotation=io.toolisticon.testing.jgiven.JGivenKotlinStage</option>
           </pluginOptions>
+          <javaParameters>true</javaParameters>
         </configuration>
       </plugin>
     </plugins>

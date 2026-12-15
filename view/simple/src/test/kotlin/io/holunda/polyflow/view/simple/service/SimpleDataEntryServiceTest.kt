@@ -11,9 +11,9 @@ import io.holunda.polyflow.view.query.data.DataEntriesQuery
 import io.holunda.polyflow.view.query.data.DataEntriesQueryResult
 import io.holunda.polyflow.view.query.data.DataEntryForIdentityQuery
 import org.assertj.core.api.Assertions.assertThat
-import org.axonframework.messaging.MetaData
-import org.axonframework.queryhandling.QueryResponseMessage
-import org.axonframework.queryhandling.SimpleQueryUpdateEmitter
+import org.axonframework.messaging.core.Metadata
+import org.axonframework.messaging.queryhandling.QueryResponseMessage
+import org.axonframework.messaging.queryhandling.SimpleQueryUpdateEmitter
 import org.camunda.bpm.engine.variable.Variables
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -125,7 +125,7 @@ class SimpleDataEntryServiceTest {
           logNotes = "Created the entry"
         )
       ),
-      metaData = MetaData.emptyInstance()
+      metaData = Metadata.emptyInstance()
     )
 
     service.on(
@@ -148,7 +148,7 @@ class SimpleDataEntryServiceTest {
           logNotes = "Created the entry"
         )
       ),
-      metaData = MetaData.emptyInstance()
+      metaData = Metadata.emptyInstance()
     )
 
     service.on(
@@ -162,7 +162,7 @@ class SimpleDataEntryServiceTest {
         ),
         state = ProcessingType.DELETED.of("Create error")
       ),
-      metaData = MetaData.emptyInstance()
+      metaData = Metadata.emptyInstance()
     )
 
     service.on(
@@ -186,14 +186,14 @@ class SimpleDataEntryServiceTest {
         ),
         correlations = Variables.createVariables().addCorrelation("io.polyflow.test", id2)
       ),
-      metaData = MetaData.emptyInstance()
+      metaData = Metadata.emptyInstance()
     )
   }
 
   @AfterEach
   fun `cleanup projection`() {
     listOf(id, id2, id3, id4).forEach {
-      service.on(DataEntryDeletedEvent(entryId = "io.holunda.polyflow.test", entryType = it), metaData = MetaData.emptyInstance())
+      service.on(DataEntryDeletedEvent(entryId = "io.holunda.polyflow.test", entryType = it), metaData = Metadata.emptyInstance())
     }
   }
 
@@ -249,7 +249,7 @@ class SimpleDataEntryServiceTest {
         ),
         state = ProcessingType.DELETED.of("Create error")
       ),
-      metaData = MetaData.emptyInstance()
+      metaData = Metadata.emptyInstance()
     )
   }
 
@@ -310,13 +310,13 @@ class SimpleDataEntryServiceTest {
     assertThat(result.payload.elements.map { it.entryId }).containsExactlyInAnyOrder(id) // user is allowed to see two dataEntries but has only one involvement
   }
 
-  private fun assertResultIsTestEntry1(result: QueryResponseMessage<DataEntriesQueryResult>) {
+  private fun assertResultIsTestEntry1(result: QueryResponseMessage) {
     assertThat(result.payload.elements.size).isEqualTo(1)
     val dataEntry = result.payload.elements[0]
     assertTestDataEntry1(dataEntry)
   }
 
-  private fun assertResultIsTestEntry1And2(result: QueryResponseMessage<DataEntriesQueryResult>) {
+  private fun assertResultIsTestEntry1And2(result: QueryResponseMessage) {
     assertThat(result.payload.elements.size).isEqualTo(2)
     assertThat(result.payload.elements.map { it.entryId }).containsExactlyInAnyOrder(id, id2)
     assertTestDataEntry1(result.payload.elements.first { it.entryId == id })

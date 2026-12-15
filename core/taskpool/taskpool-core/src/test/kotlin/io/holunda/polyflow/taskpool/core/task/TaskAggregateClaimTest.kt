@@ -3,7 +3,9 @@ package io.holunda.polyflow.taskpool.core.task
 import io.holunda.camunda.taskpool.api.business.addCorrelation
 import io.holunda.camunda.taskpool.api.business.newCorrelations
 import io.holunda.camunda.taskpool.api.task.*
-import org.axonframework.test.aggregate.AggregateTestFixture
+import org.axonframework.eventsourcing.configuration.EventSourcedEntityModule
+import org.axonframework.eventsourcing.configuration.EventSourcingConfigurer
+import org.axonframework.test.fixture.AxonTestFixture
 import org.camunda.bpm.engine.variable.Variables
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -12,7 +14,7 @@ import java.util.*
 class TaskAggregateClaimTest {
 
 
-  private val fixture: AggregateTestFixture<TaskAggregate> = AggregateTestFixture(TaskAggregate::class.java)
+  private val fixture: AxonTestFixture = AxonTestFixture.with(EventSourcingConfigurer.create().registerEntity(EventSourcedEntityModule.autodetected(String::class.java, TaskAggregate::class.java)))
   private lateinit var now: Date
 
   private val processReference = ProcessReference(
@@ -72,37 +74,38 @@ class TaskAggregateClaimTest {
   @Test
   fun `should claim unassigned task`() {
     fixture
-      .given(unassigned)
-      .`when`(
+      .given()
+      .events(unassigned)
+      .`when`()
+      .command(
         ClaimInteractionTaskCommand(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo",
           assignee = "piggy"
-        )
-      ).expectEvents(
+        )).then().events(
         TaskClaimedEvent(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo",
           assignee = "piggy",
           formKey = "some"
-        )
-      )
+        ))
   }
 
   @Test
   fun `should re-claim assigned task`() {
     fixture
-      .given(assigned)
-      .`when`(
+      .given()
+      .events(assigned)
+      .`when`()
+      .command(
         ClaimInteractionTaskCommand(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo",
           assignee = "piggy"
-        )
-      ).expectEvents(
+        )).then().events(
         TaskUnclaimedEvent(
           id = "4711",
           sourceReference = processReference,
@@ -115,62 +118,64 @@ class TaskAggregateClaimTest {
           taskDefinitionKey = "foo",
           assignee = "piggy",
           formKey = "some"
-        )
-      )
+        ))
   }
 
   @Test
   fun `should note re-claim task assigned to the same assignee`() {
     fixture
-      .given(assigned)
-      .`when`(
+      .given()
+      .events(assigned)
+      .`when`()
+      .command(
         ClaimInteractionTaskCommand(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo",
           assignee = "kermit"
-        )
-      ).expectNoEvents()
+        )).then().noEvents()
   }
 
   @Test
   fun `should un-claim assigned task`() {
     fixture
-      .given(assigned)
-      .`when`(
+      .given()
+      .events(assigned)
+      .`when`()
+      .command(
         UnclaimInteractionTaskCommand(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo"
-        )
-      ).expectEvents(
+        )).then().events(
         TaskUnclaimedEvent(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo",
           formKey = "some"
-        )
-      )
+        ))
   }
 
   @Test
   fun `should not un-claim unassigned task`() {
     fixture
-      .given(unassigned)
-      .`when`(
+      .given()
+      .events(unassigned)
+      .`when`()
+      .command(
         UnclaimInteractionTaskCommand(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo"
-        )
-      ).expectNoEvents()
+        )).then().noEvents()
   }
 
 
   @Test
   fun `should not un-claim task if already deleted`() {
     fixture
-      .given(
+      .given()
+      .events(
         assigned,
         TaskDeletedEngineEvent(
           id = "4711",
@@ -183,20 +188,21 @@ class TaskAggregateClaimTest {
           sourceReference = processReference,
           deleteReason = "Test delete"
         ))
-      .`when`(
+      .`when`()
+      .command(
         UnclaimInteractionTaskCommand(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo"
-        )
-      ).expectNoEvents()
+        )).then().noEvents()
   }
 
   @Test
   fun `should not un-claim task if already completed`() {
 
     fixture
-      .given(
+      .given()
+      .events(
         assigned,
         TaskCompletedEngineEvent(
           id = "4711",
@@ -208,20 +214,22 @@ class TaskAggregateClaimTest {
           businessKey = "business123",
           sourceReference = processReference
         ))
-      .`when`(
+      .`when`()
+      .command(
         UnclaimInteractionTaskCommand(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo"
-        )
-      )
-      .expectNoEvents()
+        ))
+      .then()
+      .noEvents()
   }
 
   @Test
   fun `should not claim task if already deleted`() {
     fixture
-      .given(
+      .given()
+      .events(
         unassigned,
         TaskDeletedEngineEvent(
           id = "4711",
@@ -234,21 +242,22 @@ class TaskAggregateClaimTest {
           sourceReference = processReference,
           deleteReason = "Test delete"
         ))
-      .`when`(
+      .`when`()
+      .command(
         ClaimInteractionTaskCommand(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo",
           assignee = "fozzy"
-        )
-      ).expectNoEvents()
+        )).then().noEvents()
   }
 
   @Test
   fun `should not claim task if already completed`() {
 
     fixture
-      .given(
+      .given()
+      .events(
         unassigned,
         TaskCompletedEngineEvent(
           id = "4711",
@@ -260,15 +269,16 @@ class TaskAggregateClaimTest {
           businessKey = "business123",
           sourceReference = processReference
         ))
-      .`when`(
+      .`when`()
+      .command(
         ClaimInteractionTaskCommand(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo",
           assignee = "fozzy"
-        )
-      )
-      .expectNoEvents()
+        ))
+      .then()
+      .noEvents()
   }
 
 

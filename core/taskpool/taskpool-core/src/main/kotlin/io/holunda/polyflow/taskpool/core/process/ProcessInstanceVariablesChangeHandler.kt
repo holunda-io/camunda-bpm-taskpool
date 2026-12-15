@@ -1,8 +1,8 @@
 package io.holunda.polyflow.taskpool.core.process
 
 import io.holunda.camunda.taskpool.api.process.variable.ChangeProcessVariablesForExecutionCommand
-import org.axonframework.commandhandling.CommandHandler
 import org.axonframework.eventsourcing.EventSourcingRepository
+import org.axonframework.messaging.commandhandling.annotation.CommandHandler
 import org.springframework.context.annotation.Lazy
 import org.springframework.stereotype.Component
 

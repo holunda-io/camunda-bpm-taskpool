@@ -1,6 +1,6 @@
 package io.holunda.polyflow.view.query.process
 
-import org.axonframework.queryhandling.QueryResponseMessage
+import org.axonframework.messaging.queryhandling.QueryResponseMessage
 
 /**
  * Process instance API.
@@ -12,5 +12,5 @@ interface ProcessInstanceApi {
    * @param query query object.
    * @return list of process instances.
    */
-  fun query(query: ProcessInstancesByStateQuery): QueryResponseMessage<ProcessInstanceQueryResult>
+  fun query(query: ProcessInstancesByStateQuery): QueryResponseMessage
 }

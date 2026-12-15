@@ -1,16 +1,18 @@
 package io.holunda.camunda.taskpool.api.process.variable
 
 import io.holunda.camunda.taskpool.api.task.SourceReference
-import org.axonframework.modelling.command.TargetAggregateIdentifier
+import org.axonframework.messaging.commandhandling.annotation.Command
+import org.axonframework.modelling.annotation.TargetEntityId
 
 /**
  * Represents a change of process variables of a given process execution.
  */
+@Command(routingKey = "processInstanceId")
 data class ChangeProcessVariablesForExecutionCommand(
   val sourceReference: SourceReference,
   val variableChanges: List<ProcessVariableChange>
 ) {
-  @TargetAggregateIdentifier
+  @TargetEntityId
   val processInstanceId: String = sourceReference.instanceId
 }
 

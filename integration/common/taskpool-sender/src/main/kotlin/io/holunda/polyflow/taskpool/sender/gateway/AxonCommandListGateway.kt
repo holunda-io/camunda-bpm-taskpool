@@ -2,7 +2,7 @@ package io.holunda.polyflow.taskpool.sender.gateway
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.holunda.polyflow.taskpool.sender.SenderProperties
-import org.axonframework.commandhandling.gateway.CommandGateway
+import org.axonframework.messaging.commandhandling.gateway.CommandGateway
 
 private val logger = KotlinLogging.logger {}
 

@@ -1,37 +1,42 @@
 package io.holunda.camunda.taskpool.api.business
 
-import org.axonframework.modelling.command.TargetAggregateIdentifier
+import org.axonframework.messaging.commandhandling.annotation.Command
+import org.axonframework.modelling.annotation.TargetEntityId
 
 /**
  * Create or update data entry command.
  */
+@Command(routingKey = "dataIdentity")
 data class CreateOrUpdateDataEntryCommand(
   val dataEntryChange: DataEntryChange,
-  @TargetAggregateIdentifier
+  @TargetEntityId
   val dataIdentity: String = dataIdentityString(entryType = dataEntryChange.entryType, entryId = dataEntryChange.entryId)
 )
 
 /**
  * Internal command to create the aggregate.
  */
+@Command(routingKey = "dataIdentity")
 data class CreateDataEntryCommand(
   val dataEntryChange: DataEntryChange,
-  @TargetAggregateIdentifier
+  @TargetEntityId
   val dataIdentity: String = dataIdentityString(entryType = dataEntryChange.entryType, entryId = dataEntryChange.entryId)
 )
 
 /**
  * Internal command to update the aggregate.
  */
+@Command(routingKey = "dataIdentity")
 data class UpdateDataEntryCommand(
   val dataEntryChange: DataEntryChange,
-  @TargetAggregateIdentifier
+  @TargetEntityId
   val dataIdentity: String = dataIdentityString(entryType = dataEntryChange.entryType, entryId = dataEntryChange.entryId)
 )
 
 /**
  * Command to delete the aggregate.
  */
+@Command(routingKey = "dataIdentity")
 data class DeleteDataEntryCommand(
   /**
    * Entry id.
@@ -52,13 +57,14 @@ data class DeleteDataEntryCommand(
   /**
    * Addressing information.
    */
-  @TargetAggregateIdentifier
+  @TargetEntityId
   val dataIdentity: String = dataIdentityString(entryType = entryType, entryId = entryId),
 )
 
 /**
  * Command to anonymize the aggregate.
  */
+@Command(routingKey = "dataIdentity")
 data class AnonymizeDataEntryCommand(
   /**
    * Entry id.
@@ -88,6 +94,6 @@ data class AnonymizeDataEntryCommand(
   /**
    * Addressing information.
    */
-  @TargetAggregateIdentifier
+  @TargetEntityId
   val dataIdentity: String = dataIdentityString(entryType = entryType, entryId = entryId),
 )

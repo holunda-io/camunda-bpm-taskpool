@@ -2,7 +2,7 @@ package io.holunda.polyflow.datapool.sender.gateway
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.holunda.polyflow.datapool.DataPoolSenderProperties
-import org.axonframework.commandhandling.gateway.CommandGateway
+import org.axonframework.messaging.commandhandling.gateway.CommandGateway
 
 /**
  * Sends  a list commands via AXON command gateway one-by-one, only if the sender property is enabled.

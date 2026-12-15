@@ -5,14 +5,14 @@ import com.thoughtworks.xstream.security.AnyTypePermission
 import io.holunda.camunda.taskpool.api.task.TaskAttributeUpdatedEngineEvent
 import io.holunda.camunda.taskpool.upcast.task.TaskAttributeUpdatedEngineEvent4To5Upcaster
 import org.assertj.core.api.Assertions.assertThat
-import org.axonframework.eventhandling.EventData
-import org.axonframework.messaging.MetaData
-import org.axonframework.serialization.SimpleSerializedObject
-import org.axonframework.serialization.SimpleSerializedType
-import org.axonframework.serialization.upcasting.event.EventUpcasterChain
-import org.axonframework.serialization.upcasting.event.InitialEventRepresentation
-import org.axonframework.serialization.upcasting.event.IntermediateEventRepresentation
-import org.axonframework.serialization.xml.XStreamSerializer
+import org.axonframework.messaging.core.Metadata
+import org.axonframework.messaging.eventhandling.EventData
+import org.axonframework.conversion.SimpleSerializedObject
+import org.axonframework.conversion.SimpleSerializedType
+import org.axonframework.conversion.upcasting.event.EventUpcasterChain
+import org.axonframework.conversion.upcasting.event.InitialEventRepresentation
+import org.axonframework.conversion.upcasting.event.IntermediateEventRepresentation
+import org.axonframework.conversion.xml.XStreamSerializer
 import org.dom4j.Document
 import org.dom4j.DocumentHelper
 import org.dom4j.io.SAXReader
@@ -43,7 +43,7 @@ class TaskUpdateEventPayloadAndCorrelationUpcasterTest {
     val serializer = XStreamSerializer.builder().xStream(XStream().apply { addPermission(AnyTypePermission.ANY) }).build()
 
     val entry: EventData<Document> = SimpleEventData<Document>(
-      metaData = SimpleSerializedObject(DocumentHelper.createDocument(), clazz, SimpleSerializedType(MetaData::class.java.name, null)),
+      metaData = SimpleSerializedObject(DocumentHelper.createDocument(), clazz, SimpleSerializedType(Metadata::class.java.name, null)),
       payload = SimpleSerializedObject(document, clazz, SimpleSerializedType(eventName, "4"))
     )
     val eventStream: Stream<IntermediateEventRepresentation> = Stream.of(

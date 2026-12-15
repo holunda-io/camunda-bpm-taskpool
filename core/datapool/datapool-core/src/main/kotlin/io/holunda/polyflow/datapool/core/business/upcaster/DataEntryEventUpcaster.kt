@@ -1,9 +1,9 @@
 package io.holunda.polyflow.datapool.core.business.upcaster
 
 import io.holunda.camunda.taskpool.api.business.DataEntryCreatedEvent
-import org.axonframework.serialization.SimpleSerializedType
-import org.axonframework.serialization.upcasting.event.IntermediateEventRepresentation
-import org.axonframework.serialization.upcasting.event.SingleEventUpcaster
+import org.axonframework.conversion.SimpleSerializedType
+import org.axonframework.conversion.upcasting.event.IntermediateEventRepresentation
+import org.axonframework.conversion.upcasting.event.SingleEventUpcaster
 import org.dom4j.Document
 import org.dom4j.DocumentHelper
 import org.springframework.stereotype.Component

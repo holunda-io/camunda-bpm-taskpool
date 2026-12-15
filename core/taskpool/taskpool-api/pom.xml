@@ -23,6 +23,11 @@
       <artifactId>axon-messaging</artifactId>
     </dependency>
     <dependency>
+      <groupId>org.axonframework</groupId>
+      <artifactId>axon-modelling</artifactId>
+      <version>5.4.3</version>
+    </dependency>
+    <dependency>
       <groupId>org.camunda.commons</groupId>
       <artifactId>camunda-commons-typed-values</artifactId>
     </dependency>

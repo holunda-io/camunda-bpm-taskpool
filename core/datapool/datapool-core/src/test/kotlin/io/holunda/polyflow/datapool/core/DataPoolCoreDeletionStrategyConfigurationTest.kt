@@ -1,8 +1,8 @@
 package io.holunda.polyflow.datapool.core
 
 import org.assertj.core.api.Assertions.assertThat
-import org.axonframework.eventsourcing.Snapshotter
 import org.axonframework.eventsourcing.eventstore.EventStore
+import org.axonframework.eventsourcing.snapshot.api.Snapshotter
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.mock

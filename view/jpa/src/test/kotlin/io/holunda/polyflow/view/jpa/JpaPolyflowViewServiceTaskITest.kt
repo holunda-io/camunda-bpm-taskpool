@@ -18,10 +18,10 @@ import io.holunda.polyflow.view.query.task.*
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.tuple
 import org.assertj.core.data.MapEntry
-import org.axonframework.messaging.MetaData
-import org.axonframework.queryhandling.GenericSubscriptionQueryUpdateMessage
-import org.axonframework.queryhandling.QueryUpdateEmitter
-import org.axonframework.queryhandling.SubscriptionQueryUpdateMessage
+import org.axonframework.messaging.core.Metadata
+import org.axonframework.messaging.queryhandling.GenericSubscriptionQueryUpdateMessage
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.queryhandling.SubscriptionQueryUpdateMessage
 import org.camunda.bpm.engine.variable.Variables.createVariables
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -96,7 +96,7 @@ internal class JpaPolyflowViewServiceTaskITest {
         candidateUsers = setOf("kermit"),
         candidateGroups = setOf("muppets"),
         dueDate = Date.from(now)
-      ), metaData = MetaData.emptyInstance()
+      ), metaData = Metadata.emptyInstance()
     )
 
     jpaPolyflowViewService.on(
@@ -112,7 +112,7 @@ internal class JpaPolyflowViewServiceTaskITest {
         candidateUsers = setOf("kermit"),
         candidateGroups = setOf("muppets"),
         assignee = "kermit"
-      ), metaData = MetaData.emptyInstance()
+      ), metaData = Metadata.emptyInstance()
     )
 
     jpaPolyflowViewService.on(
@@ -127,7 +127,7 @@ internal class JpaPolyflowViewServiceTaskITest {
         createTime = Date.from(Instant.now()),
         candidateUsers = setOf("piggy"),
         candidateGroups = setOf("muppets")
-      ), metaData = MetaData.emptyInstance()
+      ), metaData = Metadata.emptyInstance()
     )
 
     jpaPolyflowViewService.on(
@@ -143,7 +143,7 @@ internal class JpaPolyflowViewServiceTaskITest {
         assignee = "piggy",
         candidateUsers = setOf("piggy"),
         candidateGroups = setOf("muppets")
-      ), metaData = MetaData.emptyInstance()
+      ), metaData = Metadata.emptyInstance()
     )
 
     // for testing: fun query(query: TaskWithDataEntriesForIdQuery)
@@ -161,7 +161,7 @@ internal class JpaPolyflowViewServiceTaskITest {
         candidateUsers = setOf("luffy"),
         candidateGroups = setOf("strawhats"),
         dueDate = Date.from(now.plus(1, ChronoUnit.DAYS))
-      ), metaData = MetaData.emptyInstance()
+      ), metaData = Metadata.emptyInstance()
     )
 
     jpaPolyflowViewDataEntryService.on(
@@ -207,7 +207,7 @@ internal class JpaPolyflowViewServiceTaskITest {
         candidateUsers = setOf("zoro"),
         candidateGroups = setOf("strawhats"),
         dueDate = Date.from(now.plus(5, ChronoUnit.DAYS))
-      ), metaData = MetaData.emptyInstance()
+      ), metaData = Metadata.emptyInstance()
     )
 
     jpaPolyflowViewDataEntryService.on(
@@ -247,7 +247,7 @@ internal class JpaPolyflowViewServiceTaskITest {
         },
         businessKey = "business-4",
         dueDate = Date.from(now.plus(5, ChronoUnit.DAYS))
-      ), metaData = MetaData.emptyInstance()
+      ), metaData = Metadata.emptyInstance()
     )
 
     // task with luffy assigned without correlations
@@ -263,7 +263,7 @@ internal class JpaPolyflowViewServiceTaskITest {
             businessKey = "business-5",
             createTime = Date.from(Instant.now()),
             dueDate = Date.from(now.plus(5, ChronoUnit.DAYS))
-        ), metaData = MetaData.emptyInstance()
+        ), metaData = Metadata.emptyInstance()
     )
   }
 

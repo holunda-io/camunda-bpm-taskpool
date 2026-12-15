@@ -1,9 +1,9 @@
 package io.holunda.camunda.taskpool.upcast
 
 import io.holunda.camunda.taskpool.upcast.AnnotatedEventUpcaster.Companion.NULL_VALUE
-import org.axonframework.serialization.SimpleSerializedType
-import org.axonframework.serialization.upcasting.event.IntermediateEventRepresentation
-import org.axonframework.serialization.upcasting.event.SingleEventUpcaster
+import org.axonframework.conversion.SimpleSerializedType
+import org.axonframework.conversion.upcasting.event.IntermediateEventRepresentation
+import org.axonframework.conversion.upcasting.event.SingleEventUpcaster
 import org.dom4j.Document
 import kotlin.reflect.full.findAnnotation
 

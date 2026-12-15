@@ -9,10 +9,10 @@ import io.holunda.polyflow.view.ProcessDefinition
 import io.holunda.polyflow.view.ProcessDefinitionState
 import io.holunda.polyflow.view.query.process.ProcessDefinitionApi
 import io.holunda.polyflow.view.query.process.ProcessDefinitionsStartableByUserQuery
-import org.axonframework.config.ProcessingGroup
-import org.axonframework.eventhandling.EventHandler
-import org.axonframework.queryhandling.QueryHandler
-import org.axonframework.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.core.annotation.Namespace
+import org.axonframework.messaging.eventhandling.annotation.EventHandler
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.queryhandling.annotation.QueryHandler
 import org.springframework.stereotype.Component
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
@@ -23,7 +23,7 @@ private val logger = KotlinLogging.logger {}
  * Simple projection for process definitions.
  */
 @Component
-@ProcessingGroup(SimpleServiceViewProcessingGroup.PROCESSING_GROUP)
+@Namespace(SimpleServiceViewProcessingGroup.PROCESSING_GROUP)
 class SimpleProcessDefinitionService(
   private val queryUpdateEmitter: QueryUpdateEmitter,
   private val processDefinitions: MutableMap<String, TreeSet<ProcessDefinition>> = ConcurrentHashMap()

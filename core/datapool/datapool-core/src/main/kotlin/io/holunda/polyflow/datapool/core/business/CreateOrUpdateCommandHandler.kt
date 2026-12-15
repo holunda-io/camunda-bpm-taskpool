@@ -5,11 +5,11 @@ import io.holunda.camunda.taskpool.api.business.CreateDataEntryCommand
 import io.holunda.camunda.taskpool.api.business.CreateOrUpdateDataEntryCommand
 import io.holunda.camunda.taskpool.api.business.UpdateDataEntryCommand
 import io.holunda.polyflow.datapool.core.DeletionStrategy
-import org.axonframework.commandhandling.CommandHandler
 import org.axonframework.eventsourcing.EventSourcingRepository
-import org.axonframework.messaging.MetaData
-import org.axonframework.modelling.command.Aggregate
-import org.axonframework.modelling.command.AggregateNotFoundException
+import org.axonframework.messaging.commandhandling.annotation.CommandHandler
+import org.axonframework.messaging.core.Metadata
+import org.axonframework.modelling.entity.Aggregate
+import org.axonframework.modelling.entity.AggregateNotFoundException
 import org.springframework.stereotype.Component
 import java.util.*
 
@@ -30,7 +30,7 @@ class CreateOrUpdateCommandHandler(
    * @param metaData metadata of the message.
    */
   @CommandHandler
-  fun createOrUpdate(command: CreateOrUpdateDataEntryCommand, metaData: MetaData) {
+  fun createOrUpdate(command: CreateOrUpdateDataEntryCommand, metaData: Metadata) {
     logger.trace { "Processing createOrUpdate command for ${command.dataIdentity}" }
     // Apply the command only once - either by creating a new aggregate instance or by updating the existing one
     // If a new one is created, it should not be updated immediately afterward with the same data.

@@ -4,8 +4,8 @@ import io.holunda.camunda.taskpool.api.process.definition.RegisterProcessDefinit
 import io.holunda.camunda.taskpool.api.process.definition.SuspendProcessDefinitionCommand
 import io.holunda.camunda.taskpool.api.process.definition.ActivateProcessDefinitionCommand
 import io.holunda.camunda.taskpool.api.process.definition.UnregisterProcessDefinitionCommand
-import org.axonframework.commandhandling.CommandHandler
 import org.axonframework.eventsourcing.EventSourcingRepository
+import org.axonframework.messaging.commandhandling.annotation.CommandHandler
 import org.springframework.context.annotation.Lazy
 import org.springframework.stereotype.Component
 

@@ -3,11 +3,11 @@ package io.holunda.polyflow.view.mongo
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.holunda.polyflow.view.mongo.task.TaskDocument
 import jakarta.annotation.PostConstruct
-import org.axonframework.eventhandling.tokenstore.TokenStore
+import org.axonframework.messaging.eventhandling.processing.streaming.token.store.TokenStore
 import org.axonframework.extensions.mongo.DefaultMongoTemplate
 import org.axonframework.extensions.mongo.MongoTemplate
 import org.axonframework.extensions.mongo.eventsourcing.tokenstore.MongoTokenStore
-import org.axonframework.serialization.Serializer
+import org.axonframework.conversion.Serializer
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.domain.EntityScan

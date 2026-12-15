@@ -1,8 +1,8 @@
 package io.holunda.polyflow.view.simple.service
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import org.axonframework.config.EventProcessingConfiguration
-import org.axonframework.eventhandling.TrackingEventProcessor
+import org.axonframework.common.configuration.EventProcessingConfiguration
+import org.axonframework.messaging.eventhandling.TrackingEventProcessor
 import org.springframework.stereotype.Component
 
 private val logger = KotlinLogging.logger {}

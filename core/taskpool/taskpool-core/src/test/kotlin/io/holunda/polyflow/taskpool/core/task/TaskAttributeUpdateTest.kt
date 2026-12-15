@@ -6,7 +6,9 @@ import io.holunda.camunda.taskpool.api.task.*
 import io.holunda.camunda.taskpool.mapper.task.from
 import io.holunda.camunda.taskpool.model.Task
 import org.assertj.core.api.Assertions.assertThat
-import org.axonframework.test.aggregate.AggregateTestFixture
+import org.axonframework.eventsourcing.configuration.EventSourcedEntityModule
+import org.axonframework.eventsourcing.configuration.EventSourcingConfigurer
+import org.axonframework.test.fixture.AxonTestFixture
 import org.camunda.bpm.engine.variable.Variables
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -19,7 +21,7 @@ import java.util.*
  */
 class TaskAttributeUpdateTest {
 
-  private val fixture: AggregateTestFixture<TaskAggregate> = AggregateTestFixture(TaskAggregate::class.java)
+  private val fixture: AxonTestFixture = AxonTestFixture.with(EventSourcingConfigurer.create().registerEntity(EventSourcedEntityModule.autodetected(String::class.java, TaskAggregate::class.java)))
   private val processReference = ProcessReference(
     definitionKey = "process_key",
     instanceId = "0815",
@@ -124,30 +126,30 @@ class TaskAttributeUpdateTest {
   @Test
   fun `should event update of enriched command`() {
     fixture
-      .given(createdEvent)
-      .`when`(
+      .given()
+      .events(createdEvent)
+      .`when`()
+      .command(
         updateCommand.copy(
           enriched = true,
           payload = Variables.createVariables().putValueTyped("another-key", Variables.stringValue("another-value")),
           correlations = newCorrelations().addCorrelation("Request2", "business456")
-        )
-      ).expectEvents(
+        )).then().events(
         updatedEvent.copy(
           payload = Variables.createVariables().putValueTyped("another-key", Variables.stringValue("another-value")),
           correlations = newCorrelations().addCorrelation("Request2", "business456")
-        )
-      )
+        ))
   }
 
   @Test
   fun `should event update of non-enriched command`() {
     fixture
-      .given(createdEvent)
-      .`when`(
-        updateCommand
-      ).expectEvents(
-        updatedEvent
-      )
+      .given()
+      .events(createdEvent)
+      .`when`()
+      .command(
+        updateCommand).then().events(
+        updatedEvent)
   }
 
   @Test
@@ -158,10 +160,11 @@ class TaskAttributeUpdateTest {
       correlations = newCorrelations().addCorrelation("Request2", "business456")
     )
     fixture
-      .given(createdEvent)
-      .`when`(
-        enrichedCommand
-      ).expectState { taskAggregate ->
+      .given()
+      .events(createdEvent)
+      .`when`()
+      .command(
+        enrichedCommand).expectState { taskAggregate ->
         assertThat(taskAggregate.task)
           .usingRecursiveComparison()
           .ignoringFields("candidateGroups", "candidateUsers", "createTime", "formKey")
@@ -178,17 +181,23 @@ class TaskAttributeUpdateTest {
   @Test
   fun `should not event on completed task`() {
     fixture
-      .given(createdEvent, completedEvent)
-      .`when`(updateCommand)
-      .expectNoEvents()
+      .given()
+      .events(createdEvent, completedEvent)
+      .`when`()
+      .command(updateCommand)
+      .then()
+      .noEvents()
   }
 
   @Test
   fun `should not event on deleted task`() {
     fixture
-      .given(createdEvent, deletedEvent)
-      .`when`(updateCommand)
-      .expectNoEvents()
+      .given()
+      .events(createdEvent, deletedEvent)
+      .`when`()
+      .command(updateCommand)
+      .then()
+      .noEvents()
   }
 
 }

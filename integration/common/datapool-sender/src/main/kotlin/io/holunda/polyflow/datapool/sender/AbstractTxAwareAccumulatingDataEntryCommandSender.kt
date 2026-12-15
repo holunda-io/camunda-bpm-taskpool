@@ -3,7 +3,7 @@ package io.holunda.polyflow.datapool.sender
 import com.fasterxml.jackson.databind.ObjectMapper
 import io.holunda.polyflow.datapool.DataEntrySenderProperties
 import io.holunda.polyflow.datapool.projector.DataEntryProjector
-import org.axonframework.commandhandling.CommandMessage
+import org.axonframework.messaging.commandhandling.CommandMessage
 import org.springframework.transaction.support.TransactionSynchronization
 import org.springframework.transaction.support.TransactionSynchronizationManager
 
@@ -18,10 +18,10 @@ abstract class AbstractTxAwareAccumulatingDataEntryCommandSender(
 
   private val registered: ThreadLocal<Boolean> = ThreadLocal.withInitial { false }
 
-  protected val dataEntryCommands: ThreadLocal<MutableMap<String, MutableList<CommandMessage<*>>>> =
+  protected val dataEntryCommands: ThreadLocal<MutableMap<String, MutableList<CommandMessage>>> =
     ThreadLocal.withInitial { mutableMapOf() }
 
-  override fun <C> send(command: CommandMessage<C>) {
+  override fun <C> send(command: CommandMessage) {
     // add command to list
     dataEntryCommands.get().getOrPut(command.identifier) { mutableListOf() }.add(command)
 

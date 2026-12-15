@@ -11,10 +11,9 @@ import org.axonframework.common.caching.WeakReferenceCache
 import org.axonframework.eventsourcing.EventCountSnapshotTriggerDefinition
 import org.axonframework.eventsourcing.EventSourcingRepository
 import org.axonframework.eventsourcing.SnapshotTriggerDefinition
-import org.axonframework.eventsourcing.Snapshotter
 import org.axonframework.eventsourcing.eventstore.EventStore
+import org.axonframework.eventsourcing.snapshot.api.Snapshotter
 import org.axonframework.messaging.annotation.ParameterResolverFactory
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Bean
@@ -92,6 +91,7 @@ class DataPoolCoreAxonConfiguration {
    * Register snapshotter. It will trigger if the aggregate is loaded by the series of events and the series is exceeding the snapshot.
    * This is the case by the standard [EventSourcingRepository] is used, but will never happen if the [FirstEventOnlyEventSourcingRepository] is used.
    */
+  // TODO(axon4to5): Custom SnapshotTriggerDefinition bean "dataEntryAggregateSnapshotterTriggerDefinition". Remove this bean manually.
   @Bean(DATA_ENTRY_SNAPSHOTTER)
   fun dataEntryAggregateSnapshotterTriggerDefinition(snapshotter: Snapshotter, dataPoolProperties: DataPoolProperties): SnapshotTriggerDefinition {
     return EventCountSnapshotTriggerDefinition(snapshotter, dataPoolProperties.snapshotThreshold)
@@ -103,11 +103,11 @@ class DataPoolCoreAxonConfiguration {
   @Bean(DATA_ENTRY_CACHE)
   fun dataEntryCache(): Cache = WeakReferenceCache()
 
+  
   /**
    * Setup object mapper with configuration required for Polyflow.
    * @param objectMapper Jackson object mapper to configure.
    */
-  @Autowired
   fun configureJackson(objectMapper: ObjectMapper) {
     objectMapper.configurePolyflowJacksonObjectMapperForDatapool()
   }

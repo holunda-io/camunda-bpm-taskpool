@@ -1,9 +1,9 @@
 package io.holunda.polyflow.taskpool.core.task
 
 import io.holunda.camunda.taskpool.api.task.CreateTaskCommand
-import org.axonframework.commandhandling.CommandHandler
 import org.axonframework.eventsourcing.EventSourcingRepository
-import org.axonframework.messaging.MetaData
+import org.axonframework.messaging.commandhandling.annotation.CommandHandler
+import org.axonframework.messaging.core.Metadata
 import org.springframework.context.annotation.Lazy
 import org.springframework.stereotype.Component
 
@@ -20,7 +20,7 @@ class ExternalCommandHandler(
    * Create a new aggregate (default) or load existing and replay the creation command if already there.
    */
   @CommandHandler
-  fun create(command: CreateTaskCommand, metadata: MetaData) {
+  fun create(command: CreateTaskCommand, metadata: Metadata) {
     eventSourcingRepository.loadOrCreate(command.id) { TaskAggregate() }
       .execute { it.handle(command, metadata) }
   }

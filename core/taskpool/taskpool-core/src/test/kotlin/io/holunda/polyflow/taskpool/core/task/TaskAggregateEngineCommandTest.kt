@@ -3,7 +3,9 @@ package io.holunda.polyflow.taskpool.core.task
 import io.holunda.camunda.taskpool.api.business.addCorrelation
 import io.holunda.camunda.taskpool.api.business.newCorrelations
 import io.holunda.camunda.taskpool.api.task.*
-import org.axonframework.test.aggregate.AggregateTestFixture
+import org.axonframework.eventsourcing.configuration.EventSourcedEntityModule
+import org.axonframework.eventsourcing.configuration.EventSourcingConfigurer
+import org.axonframework.test.fixture.AxonTestFixture
 import org.camunda.bpm.engine.variable.Variables
 import org.camunda.bpm.engine.variable.Variables.stringValue
 import org.junit.jupiter.api.BeforeEach
@@ -13,7 +15,7 @@ import java.util.*
 
 class TaskAggregateEngineCommandTest {
 
-  private val fixture: AggregateTestFixture<TaskAggregate> = AggregateTestFixture(TaskAggregate::class.java)
+  private val fixture: AxonTestFixture = AxonTestFixture.with(EventSourcingConfigurer.create().registerEntity(EventSourcedEntityModule.autodetected(String::class.java, TaskAggregate::class.java)))
   private lateinit var now: Date
   private lateinit var now2: Date
 
@@ -35,8 +37,10 @@ class TaskAggregateEngineCommandTest {
   @Test
   fun `should not create task using aggregates`() {
     fixture
-      .givenNoPriorActivity()
-      .`when`(
+      .given()
+      .noPriorActivity()
+      .`when`()
+      .command(
         CreateTaskCommand(
           id = "4711",
           name = "Foo",
@@ -57,13 +61,15 @@ class TaskAggregateEngineCommandTest {
           payload = Variables.createVariables().putValueTyped("key", stringValue("value")),
           correlations = newCorrelations().addCorrelation("Request", "business123")
         ))
-      .expectNoEvents()
+      .then()
+      .noEvents()
   }
 
   @Test
   fun `should complete task`() {
     fixture
-      .given(
+      .given()
+      .events(
         TaskCreatedEngineEvent(
           id = "4711",
           name = "Foo",
@@ -83,11 +89,13 @@ class TaskAggregateEngineCommandTest {
           payload = Variables.createVariables().putValueTyped("key", stringValue("value")),
           correlations = newCorrelations().addCorrelation("Request", "business123")
         ))
-      .`when`(
+      .`when`()
+      .command(
         CompleteTaskCommand(
           id = "4711"
         ))
-      .expectEvents(
+      .then()
+      .events(
         TaskCompletedEngineEvent(
           id = "4711",
           name = "Foo",
@@ -106,14 +114,14 @@ class TaskAggregateEngineCommandTest {
           description = "Funky task",
           payload = Variables.createVariables().putValueTyped("key", stringValue("value")),
           correlations = newCorrelations().addCorrelation("Request", "business123")
-        )
-      )
+        ))
   }
 
   @Test
   fun `should assign task`() {
     fixture
-      .given(
+      .given()
+      .events(
         TaskCreatedEngineEvent(
           id = "4711",
           name = "Foo",
@@ -133,12 +141,14 @@ class TaskAggregateEngineCommandTest {
           payload = Variables.createVariables().putValueTyped("key", stringValue("value")),
           correlations = newCorrelations().addCorrelation("Request", "business123")
         ))
-      .`when`(
+      .`when`()
+      .command(
         AssignTaskCommand(
           id = "4711",
           assignee = "kermit"
         ))
-      .expectEvents(
+      .then()
+      .events(
         TaskAssignedEngineEvent(
           id = "4711",
           name = "Foo",
@@ -157,15 +167,15 @@ class TaskAggregateEngineCommandTest {
           description = "Funky task",
           payload = Variables.createVariables().putValueTyped("key", stringValue("value")),
           correlations = newCorrelations().addCorrelation("Request", "business123")
-        )
-      )
+        ))
   }
 
 
   @Test
   fun `should not re-assign task`() {
     fixture
-      .given(
+      .given()
+      .events(
         TaskCreatedEngineEvent(
           id = "4711",
           name = "Foo",
@@ -179,21 +189,23 @@ class TaskAggregateEngineCommandTest {
           taskDefinitionKey = "foo",
           assignee = "kermit",
           sourceReference = processReference
-        )
-      )
-      .`when`(
+        ))
+      .`when`()
+      .command(
         AssignTaskCommand(
           id = "4711",
           assignee = "kermit"
         ))
-      .expectNoEvents()
+      .then()
+      .noEvents()
   }
 
 
   @Test
   fun `should not complete deleted task`() {
     fixture
-      .given(
+      .given()
+      .events(
         TaskCreatedEngineEvent(
           id = "4711",
           name = "Foo",
@@ -231,17 +243,18 @@ class TaskAggregateEngineCommandTest {
           correlations = newCorrelations().addCorrelation("Request", "business789"),
           deleteReason = "Deleted, because not needed"
         ))
-      .`when`(
+      .`when`()
+      .command(
         CompleteTaskCommand(
           id = "4711"
-        )
-      ).expectNoEvents()
+        )).then().noEvents()
   }
 
   @Test
   fun `should not complete completed task`() {
     fixture
-      .given(
+      .given()
+      .events(
         TaskCreatedEngineEvent(
           id = "4711",
           name = "Foo",
@@ -278,17 +291,18 @@ class TaskAggregateEngineCommandTest {
           payload = Variables.createVariables().putValueTyped("another", stringValue("some1")),
           correlations = newCorrelations().addCorrelation("Request", "business789")
         ))
-      .`when`(
+      .`when`()
+      .command(
         CompleteTaskCommand(
           id = "4711"
-        )
-      ).expectNoEvents()
+        )).then().noEvents()
   }
 
   @Test
   fun `should not assign completed task`() {
     fixture
-      .given(
+      .given()
+      .events(
         TaskCreatedEngineEvent(
           id = "4711",
           name = "Foo",
@@ -325,18 +339,19 @@ class TaskAggregateEngineCommandTest {
           payload = Variables.createVariables().putValueTyped("another", stringValue("some1")),
           correlations = newCorrelations().addCorrelation("Request", "business789")
         ))
-      .`when`(
+      .`when`()
+      .command(
         AssignTaskCommand(
           id = "4711",
           assignee = "another"
-        )
-      ).expectNoEvents()
+        )).then().noEvents()
   }
 
   @Test
   fun `should not assign deleted task`() {
     fixture
-      .given(
+      .given()
+      .events(
         TaskCreatedEngineEvent(
           id = "4711",
           name = "Foo",
@@ -373,18 +388,19 @@ class TaskAggregateEngineCommandTest {
           correlations = newCorrelations().addCorrelation("Request", "business789"),
           deleteReason = "Deleted, because not needed"
         ))
-      .`when`(
+      .`when`()
+      .command(
         AssignTaskCommand(
           id = "4711",
           assignee = "another"
-        )
-      ).expectNoEvents()
+        )).then().noEvents()
   }
 
   @Test
   fun `should not delete completed task`() {
     fixture
-      .given(
+      .given()
+      .events(
         TaskCreatedEngineEvent(
           id = "4711",
           name = "Foo",
@@ -421,19 +437,20 @@ class TaskAggregateEngineCommandTest {
           payload = Variables.createVariables().putValueTyped("another", stringValue("some1")),
           correlations = newCorrelations().addCorrelation("Request", "business789")
         ))
-      .`when`(
+      .`when`()
+      .command(
         DeleteTaskCommand(
           id = "4711",
           deleteReason = "Not possible"
-        )
-      ).expectNoEvents()
+        )).then().noEvents()
   }
 
 
   @Test
   fun `should not delete deleted task`() {
     fixture
-      .given(
+      .given()
+      .events(
         TaskCreatedEngineEvent(
           id = "4711",
           name = "Foo",
@@ -470,18 +487,19 @@ class TaskAggregateEngineCommandTest {
           correlations = newCorrelations().addCorrelation("Request", "business789"),
           deleteReason = "Deleted, because not needed"
         ))
-      .`when`(
+      .`when`()
+      .command(
         DeleteTaskCommand(
           id = "4711",
           deleteReason = "Not possible"
-        )
-      ).expectNoEvents()
+        )).then().noEvents()
   }
 
   @Test
   fun `should delete task`() {
     fixture
-      .given(
+      .given()
+      .events(
         TaskCreatedEngineEvent(
           id = "4711",
           name = "Foo",
@@ -501,12 +519,14 @@ class TaskAggregateEngineCommandTest {
           payload = Variables.createVariables().putValueTyped("key", stringValue("value")),
           correlations = newCorrelations().addCorrelation("Request", "business123")
         ))
-      .`when`(
+      .`when`()
+      .command(
         DeleteTaskCommand(
           id = "4711",
           deleteReason = "Deleted, because not needed"
         ))
-      .expectEvents(
+      .then()
+      .events(
         TaskDeletedEngineEvent(
           id = "4711",
           name = "Foo",
@@ -526,14 +546,14 @@ class TaskAggregateEngineCommandTest {
           payload = Variables.createVariables().putValueTyped("key", stringValue("value")),
           correlations = newCorrelations().addCorrelation("Request", "business123"),
           deleteReason = "Deleted, because not needed"
-        )
-      )
+        ))
   }
 
   @Test
   fun `should update task attributes with enriched command`() {
     fixture
-      .given(
+      .given()
+      .events(
         TaskCreatedEngineEvent(
           id = "4711",
           name = "Foo",
@@ -551,7 +571,8 @@ class TaskAggregateEngineCommandTest {
           payload = Variables.createVariables().putValueTyped("key", stringValue("value")),
           correlations = newCorrelations().addCorrelation("Request", "business123")
         ))
-      .`when`(
+      .`when`()
+      .command(
         UpdateAttributeTaskCommand(
           id = "4711",
           name = "New name",
@@ -565,9 +586,9 @@ class TaskAggregateEngineCommandTest {
           enriched = true,
           payload = Variables.createVariables().putValueTyped("key", stringValue("another")),
           correlations = newCorrelations().addCorrelation("Request2", "business678")
-        )
-      )
-      .expectEvents(
+        ))
+      .then()
+      .events(
         TaskAttributeUpdatedEngineEvent(
           id = "4711",
           taskDefinitionKey = "foo",
@@ -582,14 +603,14 @@ class TaskAggregateEngineCommandTest {
           priority = 13,
           payload = Variables.createVariables().putValueTyped("key", stringValue("another")),
           correlations = newCorrelations().addCorrelation("Request2", "business678")
-        )
-      )
+        ))
   }
 
     @Test
     fun `should update task attributes with not-enriched command`() {
       fixture
-        .given(
+        .given()
+        .events(
           TaskCreatedEngineEvent(
             id = "4711",
             name = "Foo",
@@ -607,7 +628,8 @@ class TaskAggregateEngineCommandTest {
             payload = Variables.createVariables().putValueTyped("key", stringValue("value")),
             correlations = newCorrelations().addCorrelation("Request", "business123")
           ))
-        .`when`(
+        .`when`()
+        .command(
           UpdateAttributeTaskCommand(
             id = "4711",
             name = "New name",
@@ -621,9 +643,9 @@ class TaskAggregateEngineCommandTest {
             enriched = false,
             payload = Variables.createVariables().putValueTyped("key", stringValue("another")),
             correlations = newCorrelations().addCorrelation("Request2", "business678")
-          )
-        )
-        .expectEvents(
+          ))
+        .then()
+        .events(
           TaskAttributeUpdatedEngineEvent(
             id = "4711",
             taskDefinitionKey = "foo",
@@ -639,15 +661,15 @@ class TaskAggregateEngineCommandTest {
             // the updated values are ignored, because enriched is set to false!
             payload = Variables.createVariables().putValueTyped("key", stringValue("value")),
             correlations = newCorrelations().addCorrelation("Request", "business123")
-          )
-        )
+          ))
 
     }
 
     @Test
     fun `should not update completed task`() {
       fixture
-        .given(
+        .given()
+        .events(
           TaskCreatedEngineEvent(
             id = "4711",
             name = "Foo",
@@ -684,7 +706,8 @@ class TaskAggregateEngineCommandTest {
             payload = Variables.createVariables().putValueTyped("another", stringValue("some1")),
             correlations = newCorrelations().addCorrelation("Request", "business789")
           ))
-        .`when`(
+        .`when`()
+        .command(
           UpdateAttributeTaskCommand(
             id = "4711",
 
@@ -696,14 +719,14 @@ class TaskAggregateEngineCommandTest {
             priority = 13,
             sourceReference = processReference,
             taskDefinitionKey = "foo"
-          )
-        ).expectNoEvents()
+          )).then().noEvents()
     }
 
     @Test
     fun `should not update deleted task`() {
       fixture
-        .given(
+        .given()
+        .events(
           TaskCreatedEngineEvent(
             id = "4711",
             name = "Foo",
@@ -729,7 +752,8 @@ class TaskAggregateEngineCommandTest {
             sourceReference = processReference,
             deleteReason = "deleted"
           ))
-        .`when`(
+        .`when`()
+        .command(
           UpdateAttributeTaskCommand(
             id = "4711",
             name = "New name",
@@ -740,8 +764,7 @@ class TaskAggregateEngineCommandTest {
             priority = 13,
             taskDefinitionKey = "foo",
             sourceReference = processReference,
-          )
-        ).expectNoEvents()
+          )).then().noEvents()
     }
 
 }

@@ -10,9 +10,8 @@ import org.axonframework.common.caching.WeakReferenceCache
 import org.axonframework.eventsourcing.EventSourcingRepository
 import org.axonframework.eventsourcing.eventstore.EventStore
 import org.axonframework.messaging.annotation.ParameterResolverFactory
-import org.axonframework.modelling.command.Aggregate
-import org.axonframework.modelling.command.AggregateNotFoundException
-import org.springframework.beans.factory.annotation.Autowired
+import org.axonframework.modelling.entity.Aggregate
+import org.axonframework.modelling.entity.AggregateNotFoundException
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.ComponentScan
 import org.springframework.context.annotation.Configuration
@@ -71,11 +70,11 @@ class TaskPoolCoreConfiguration {
       .build()
   }
 
+  
   /**
    * Configures Jackson's object mapper.
    * @param object mapper to configure.
    */
-  @Autowired
   fun configureJackson(objectMapper: ObjectMapper) {
     objectMapper.configurePolyflowJacksonObjectMapperForTaskPool()
   }

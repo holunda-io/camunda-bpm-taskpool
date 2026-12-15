@@ -7,9 +7,9 @@ import io.holunda.camunda.taskpool.api.task.ProcessReference
 import io.holunda.camunda.taskpool.api.task.TaskCreatedEngineEvent
 import io.holunda.polyflow.taskpool.core.TestApplication
 import org.assertj.core.api.Assertions.assertThat
-import org.axonframework.commandhandling.gateway.CommandGateway
-import org.axonframework.eventhandling.EventBus
-import org.axonframework.eventhandling.EventMessage
+import org.axonframework.messaging.commandhandling.gateway.CommandGateway
+import org.axonframework.messaging.eventhandling.EventMessage
+import org.axonframework.messaging.eventhandling.EventSink
 import org.camunda.bpm.engine.variable.Variables
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -33,9 +33,9 @@ internal class TaskHandlerAggregateITest {
   private lateinit var commandGateway: CommandGateway
 
   @Autowired
-  private lateinit var eventBus: EventBus
+  private lateinit var eventBus: EventSink
 
-  private val receivedEvents: MutableList<EventMessage<*>> = mutableListOf()
+  private val receivedEvents: MutableList<EventMessage> = mutableListOf()
   private val processReference = ProcessReference(
     definitionKey = "process_key",
     instanceId = "0815",

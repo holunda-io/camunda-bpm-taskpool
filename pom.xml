@@ -13,10 +13,11 @@
   <url>https://github.com/holunda-io/camunda-bpm-taskpool/</url>
 
   <properties>
+    <maven.compiler.parameters>true</maven.compiler.parameters>
 
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-    <java.version>17</java.version>
+    <java.version>21</java.version>
     <version.java>${java.version}</version.java>
 
     <kotlin.version>2.5.0</kotlin.version>

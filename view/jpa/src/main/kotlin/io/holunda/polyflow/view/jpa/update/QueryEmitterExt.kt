@@ -14,7 +14,7 @@ import io.holunda.polyflow.view.query.process.ProcessDefinitionsStartableByUserQ
 import io.holunda.polyflow.view.query.process.ProcessInstanceQueryResult
 import io.holunda.polyflow.view.query.process.ProcessInstancesByStateQuery
 import io.holunda.polyflow.view.query.task.*
-import org.axonframework.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
 
 
 /**

@@ -9,12 +9,12 @@ import io.holunda.polyflow.view.ProcessInstanceState
 import io.holunda.polyflow.view.query.process.ProcessInstanceApi
 import io.holunda.polyflow.view.query.process.ProcessInstanceQueryResult
 import io.holunda.polyflow.view.query.process.ProcessInstancesByStateQuery
-import org.axonframework.config.ProcessingGroup
-import org.axonframework.eventhandling.EventHandler
-import org.axonframework.messaging.MetaData
-import org.axonframework.queryhandling.QueryHandler
-import org.axonframework.queryhandling.QueryResponseMessage
-import org.axonframework.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.core.Metadata
+import org.axonframework.messaging.core.annotation.Namespace
+import org.axonframework.messaging.eventhandling.annotation.EventHandler
+import org.axonframework.messaging.queryhandling.QueryResponseMessage
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.queryhandling.annotation.QueryHandler
 import org.springframework.stereotype.Component
 import java.util.concurrent.ConcurrentHashMap
 
@@ -24,7 +24,7 @@ private val logger = KotlinLogging.logger {}
  * In-memory process instance projection.
  */
 @Component
-@ProcessingGroup(SimpleServiceViewProcessingGroup.PROCESSING_GROUP)
+@Namespace(SimpleServiceViewProcessingGroup.PROCESSING_GROUP)
 class SimpleProcessInstanceService(
   private val queryUpdateEmitter: QueryUpdateEmitter,
   private val revisionSupport: RevisionSupport = RevisionSupport(),
@@ -35,7 +35,7 @@ class SimpleProcessInstanceService(
    * Query by the state.
    */
   @QueryHandler
-  override fun query(query: ProcessInstancesByStateQuery): QueryResponseMessage<ProcessInstanceQueryResult> {
+  override fun query(query: ProcessInstancesByStateQuery): QueryResponseMessage {
     val filtered = processInstances.values.filter { query.applyFilter(it) }
     return QueryResponseMessageResponseType.asQueryResponseMessage(
       payload = ProcessInstanceQueryResult(elements = filtered),
@@ -48,7 +48,7 @@ class SimpleProcessInstanceService(
    * Handles start of process instance.
    */
   @EventHandler
-  fun on(event: ProcessInstanceStartedEvent, metaData: MetaData) {
+  fun on(event: ProcessInstanceStartedEvent, metaData: Metadata) {
     processInstances[event.processInstanceId] = event.toProcessInstance()
     revisionSupport.updateRevision(event.processInstanceId, RevisionValue.fromMetaData(metaData))
     logger.debug { "SIMPLE-VIEW-41: Process instance started $event." }
@@ -59,7 +59,7 @@ class SimpleProcessInstanceService(
    * Handles end of process instance.
    */
   @EventHandler
-  fun on(event: ProcessInstanceEndedEvent, metaData: MetaData) {
+  fun on(event: ProcessInstanceEndedEvent, metaData: Metadata) {
     processInstances[event.processInstanceId] = event.toProcessInstance(processInstances[event.processInstanceId])
     revisionSupport.updateRevision(event.processInstanceId, RevisionValue.fromMetaData(metaData))
     logger.debug { "SIMPLE-VIEW-42: Process instance finished $event." }
@@ -70,7 +70,7 @@ class SimpleProcessInstanceService(
    * Handles suspend of process instance.
    */
   @EventHandler
-  fun on(event: ProcessInstanceSuspendedEvent, metaData: MetaData) {
+  fun on(event: ProcessInstanceSuspendedEvent, metaData: Metadata) {
     val processInstance = processInstances[event.processInstanceId]
     if (processInstance != null) {
       processInstances[event.processInstanceId] = processInstance.copy(state = ProcessInstanceState.SUSPENDED, payload = event.payload, correlations = event.correlations)
@@ -84,7 +84,7 @@ class SimpleProcessInstanceService(
    * Handles resume of process instance.
    */
   @EventHandler
-  fun on(event: ProcessInstanceResumedEvent, metaData: MetaData) {
+  fun on(event: ProcessInstanceResumedEvent, metaData: Metadata) {
     val processInstance = processInstances[event.processInstanceId]
     if (processInstance != null) {
       processInstances[event.processInstanceId] = processInstance.copy(state = ProcessInstanceState.RUNNING, payload = event.payload, correlations = event.correlations)
@@ -98,7 +98,7 @@ class SimpleProcessInstanceService(
    * Handles cancel of process instance.
    */
   @EventHandler
-  fun on(event: ProcessInstanceCancelledEvent, metaData: MetaData) {
+  fun on(event: ProcessInstanceCancelledEvent, metaData: Metadata) {
     processInstances[event.processInstanceId] = event.toProcessInstance(processInstances[event.processInstanceId])
     revisionSupport.updateRevision(event.processInstanceId, RevisionValue.fromMetaData(metaData))
     logger.debug { "SIMPLE-VIEW-45: Process instance was cancelled $event." }

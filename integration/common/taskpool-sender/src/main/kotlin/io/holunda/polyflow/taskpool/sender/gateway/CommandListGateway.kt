@@ -1,6 +1,6 @@
 package io.holunda.polyflow.taskpool.sender.gateway
 
-import org.axonframework.commandhandling.CommandResultMessage
+import org.axonframework.messaging.commandhandling.CommandResultMessage
 import java.util.function.BiFunction
 
 /**

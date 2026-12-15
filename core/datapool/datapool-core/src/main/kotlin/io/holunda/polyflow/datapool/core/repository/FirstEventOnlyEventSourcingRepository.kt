@@ -1,14 +1,14 @@
 package io.holunda.polyflow.datapool.core.repository
 
-import org.axonframework.eventhandling.DomainEventMessage
+import org.axonframework.messaging.eventhandling.DomainEventMessage
 import org.axonframework.eventsourcing.AggregateDeletedException
 import org.axonframework.eventsourcing.EventSourcedAggregate
 import org.axonframework.eventsourcing.EventSourcingRepository
 import org.axonframework.eventsourcing.SnapshotTriggerDefinition
 import org.axonframework.eventsourcing.eventstore.DomainEventStream
 import org.axonframework.eventsourcing.eventstore.EventStore
-import org.axonframework.modelling.command.AggregateNotFoundException
-import org.axonframework.modelling.command.RepositoryProvider
+import org.axonframework.modelling.entity.AggregateNotFoundException
+import org.axonframework.modelling.entity.RepositoryProvider
 import java.util.function.Predicate
 import java.util.stream.Stream
 

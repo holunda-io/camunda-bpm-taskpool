@@ -4,12 +4,12 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import io.holunda.camunda.taskpool.api.business.*
 import io.holunda.polyflow.datapool.core.DataPoolCoreAxonConfiguration
 import io.holunda.polyflow.datapool.core.DeletionStrategy
-import org.axonframework.commandhandling.CommandHandler
 import org.axonframework.eventsourcing.AggregateDeletedException
-import org.axonframework.eventsourcing.EventSourcingHandler
-import org.axonframework.modelling.command.AggregateIdentifier
-import org.axonframework.modelling.command.AggregateLifecycle
-import org.axonframework.spring.stereotype.Aggregate
+import org.axonframework.eventsourcing.annotation.EventSourcingHandler
+import org.axonframework.extension.spring.stereotype.EventSourced
+import org.axonframework.messaging.commandhandling.annotation.CommandHandler
+import org.axonframework.messaging.eventhandling.gateway.EventAppender
+import org.axonframework.modelling.entity.AggregateLifecycle
 import org.springframework.beans.factory.annotation.Autowired
 
 private val logger = KotlinLogging.logger {}
@@ -19,14 +19,10 @@ private val logger = KotlinLogging.logger {}
  * Currently, it has no state.
  * The aggregate is manually created by the CreateOrUpdateCommandHandler.
  */
-@Aggregate(
-  repository = DataPoolCoreAxonConfiguration.DATA_ENTRY_REPOSITORY,
-  snapshotTriggerDefinition = DataPoolCoreAxonConfiguration.DATA_ENTRY_SNAPSHOTTER,
-  cache = DataPoolCoreAxonConfiguration.DATA_ENTRY_CACHE,
-)
+// TODO(axon4to5): reconfigure snapshot trigger — AF4 had snapshotTriggerDefinition = DataPoolCoreAxonConfiguration.DATA_ENTRY_SNAPSHOTTER
+@EventSourced(tagKey = "DataEntryAggregate", idType = String::class.java)
 class DataEntryAggregate() {
 
-  @AggregateIdentifier
   private lateinit var dataIdentity: String
   private var deleted: Boolean = false
 
@@ -44,45 +40,39 @@ class DataEntryAggregate() {
    * Handle update.
    */
   @CommandHandler
-  fun handle(command: UpdateDataEntryCommand, @Autowired deletionStrategy: DeletionStrategy) {
+  fun handle(command: UpdateDataEntryCommand, @Autowired deletionStrategy: DeletionStrategy, eventAppender: EventAppender) {
     if (deletionStrategy.strictMode()) {
       if (deleted) {
         throw AggregateDeletedException(this.dataIdentity, "The data entry has already been deleted")
       }
     }
-    AggregateLifecycle.apply(
-      command.updatedEvent()
-    )
+    eventAppender.append(command.updatedEvent())
   }
 
   /**
    * Handle delete.
    */
   @CommandHandler
-  fun handle(command: DeleteDataEntryCommand, @Autowired deletionStrategy: DeletionStrategy) {
+  fun handle(command: DeleteDataEntryCommand, @Autowired deletionStrategy: DeletionStrategy, eventAppender: EventAppender) {
     if (deletionStrategy.strictMode()) {
       if (deleted) {
         throw AggregateDeletedException(this.dataIdentity, "The data entry has already been deleted")
       }
     }
-    AggregateLifecycle.apply(
-      command.deletedEvent()
-    )
+    eventAppender.append(command.deletedEvent())
   }
 
   /**
    * Handle anonymize.
    */
   @CommandHandler
-  fun handle(command: AnonymizeDataEntryCommand, @Autowired deletionStrategy: DeletionStrategy) {
+  fun handle(command: AnonymizeDataEntryCommand, @Autowired deletionStrategy: DeletionStrategy, eventAppender: EventAppender) {
     if (deletionStrategy.strictMode()) {
       if (deleted) {
         throw AggregateDeletedException(this.dataIdentity, "The data entry has already been deleted")
       }
     }
-    AggregateLifecycle.apply(
-      command.anonymizeEvent()
-    )
+    eventAppender.append(command.anonymizeEvent())
   }
 
   /**

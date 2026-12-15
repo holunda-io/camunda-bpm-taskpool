@@ -20,10 +20,10 @@ import io.holunda.polyflow.view.jpa.process.toProcessDefinition
 import io.holunda.polyflow.view.jpa.update.updateProcessDefinitionQuery
 import io.holunda.polyflow.view.query.process.ProcessDefinitionApi
 import io.holunda.polyflow.view.query.process.ProcessDefinitionsStartableByUserQuery
-import org.axonframework.config.ProcessingGroup
-import org.axonframework.eventhandling.EventHandler
-import org.axonframework.queryhandling.QueryHandler
-import org.axonframework.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.core.annotation.Namespace
+import org.axonframework.messaging.eventhandling.annotation.EventHandler
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.queryhandling.annotation.QueryHandler
 import org.springframework.stereotype.Component
 
 private val logger = KotlinLogging.logger {}
@@ -32,7 +32,7 @@ private val logger = KotlinLogging.logger {}
  * Implementation of the Polyflow Process Definition View API using JPA to create the persistence model.
  */
 @Component
-@ProcessingGroup(PROCESSING_GROUP)
+@Namespace(PROCESSING_GROUP)
 class JpaPolyflowViewProcessDefinitionService(
   val processDefinitionRepository: ProcessDefinitionRepository,
   val queryUpdateEmitter: QueryUpdateEmitter,

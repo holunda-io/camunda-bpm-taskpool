@@ -3,7 +3,7 @@ package io.holunda.polyflow.client.camunda.task
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.holunda.camunda.taskpool.api.task.*
 import io.holunda.polyflow.client.camunda.CamundaEngineClientProperties
-import org.axonframework.eventhandling.EventHandler
+import org.axonframework.messaging.eventhandling.annotation.EventHandler
 import org.camunda.bpm.engine.ProcessEngineException
 import org.camunda.bpm.engine.TaskService
 import org.springframework.stereotype.Component

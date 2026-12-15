@@ -20,10 +20,10 @@ import io.holunda.polyflow.view.query.data.DataEntriesQuery
 import io.holunda.polyflow.view.query.data.DataEntriesQueryResult
 import jakarta.transaction.Transactional
 import org.assertj.core.api.Assertions.assertThat
-import org.axonframework.eventhandling.GenericEventMessage
+import org.axonframework.messaging.eventhandling.GenericEventMessage
+import org.axonframework.messaging.queryhandling.gateway.QueryGateway
 import org.axonframework.eventsourcing.eventstore.EventStore
 import org.axonframework.messaging.GenericMessage
-import org.axonframework.queryhandling.QueryGateway
 import org.awaitility.Awaitility.await
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach

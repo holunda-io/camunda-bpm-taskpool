@@ -4,8 +4,8 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import io.holunda.camunda.taskpool.upcast.AnnotatedEventUpcaster
 import io.holunda.camunda.taskpool.upcast.AnnotationBasedSingleEventUpcaster
 import io.holunda.camunda.taskpool.upcast.RepresentationContentType.JSON
-import org.axonframework.serialization.SimpleSerializedType
-import org.axonframework.serialization.upcasting.event.IntermediateEventRepresentation
+import org.axonframework.conversion.SimpleSerializedType
+import org.axonframework.conversion.upcasting.event.IntermediateEventRepresentation
 import org.dom4j.Document
 import java.util.function.Function
 

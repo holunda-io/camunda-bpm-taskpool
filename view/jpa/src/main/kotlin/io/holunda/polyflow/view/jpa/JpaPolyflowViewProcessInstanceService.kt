@@ -11,11 +11,11 @@ import io.holunda.polyflow.view.jpa.update.updateProcessInstanceQuery
 import io.holunda.polyflow.view.query.process.ProcessInstanceApi
 import io.holunda.polyflow.view.query.process.ProcessInstanceQueryResult
 import io.holunda.polyflow.view.query.process.ProcessInstancesByStateQuery
-import org.axonframework.config.ProcessingGroup
-import org.axonframework.eventhandling.EventHandler
-import org.axonframework.queryhandling.QueryHandler
-import org.axonframework.queryhandling.QueryResponseMessage
-import org.axonframework.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.core.annotation.Namespace
+import org.axonframework.messaging.eventhandling.annotation.EventHandler
+import org.axonframework.messaging.queryhandling.QueryResponseMessage
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.queryhandling.annotation.QueryHandler
 import org.springframework.stereotype.Component
 
 private val logger = KotlinLogging.logger {}
@@ -24,7 +24,7 @@ private val logger = KotlinLogging.logger {}
  * Implementation of the Polyflow Process Instance View API using JPA to create the persistence model.
  */
 @Component
-@ProcessingGroup(PROCESSING_GROUP)
+@Namespace(PROCESSING_GROUP)
 class JpaPolyflowViewProcessInstanceService(
   val processInstanceRepository: ProcessInstanceRepository,
   val queryUpdateEmitter: QueryUpdateEmitter,
@@ -40,7 +40,7 @@ class JpaPolyflowViewProcessInstanceService(
   }
 
   @QueryHandler
-  override fun query(query: ProcessInstancesByStateQuery): QueryResponseMessage<ProcessInstanceQueryResult> {
+  override fun query(query: ProcessInstancesByStateQuery): QueryResponseMessage {
     return QueryResponseMessageResponseType.asQueryResponseMessage(
       payload = ProcessInstanceQueryResult(
         elements = processInstanceRepository.findAll(hasStates(query.states)).map { it.toProcessInstance(objectMapper) }

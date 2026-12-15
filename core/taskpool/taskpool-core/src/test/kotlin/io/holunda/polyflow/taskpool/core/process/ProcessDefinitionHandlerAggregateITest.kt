@@ -4,9 +4,9 @@ import io.holunda.camunda.taskpool.api.process.definition.ProcessDefinitionRegis
 import io.holunda.camunda.taskpool.api.process.definition.RegisterProcessDefinitionCommand
 import io.holunda.polyflow.taskpool.core.TestApplication
 import org.assertj.core.api.Assertions.assertThat
-import org.axonframework.commandhandling.gateway.CommandGateway
-import org.axonframework.eventhandling.EventBus
-import org.axonframework.eventhandling.EventMessage
+import org.axonframework.messaging.commandhandling.gateway.CommandGateway
+import org.axonframework.messaging.eventhandling.EventMessage
+import org.axonframework.messaging.eventhandling.EventSink
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -26,9 +26,9 @@ class ProcessDefinitionHandlerAggregateITest {
   private lateinit var commandGateway: CommandGateway
 
   @Autowired
-  private lateinit var eventBus: EventBus
+  private lateinit var eventBus: EventSink
 
-  private val receivedEvents: MutableList<EventMessage<*>> = mutableListOf()
+  private val receivedEvents: MutableList<EventMessage> = mutableListOf()
 
   @BeforeEach
   fun registerHandler() {

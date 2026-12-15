@@ -23,13 +23,13 @@ import io.holunda.polyflow.view.jpa.data.DataEntryRepository.Companion.isAuthori
 import io.holunda.polyflow.view.jpa.update.updateDataEntryQuery
 import io.holunda.polyflow.view.query.PageableSortableQuery
 import io.holunda.polyflow.view.query.data.*
-import org.axonframework.config.ProcessingGroup
-import org.axonframework.eventhandling.EventHandler
-import org.axonframework.eventhandling.Timestamp
-import org.axonframework.messaging.MetaData
-import org.axonframework.queryhandling.QueryHandler
-import org.axonframework.queryhandling.QueryResponseMessage
-import org.axonframework.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.core.Metadata
+import org.axonframework.messaging.eventhandling.Timestamp
+import org.axonframework.messaging.eventhandling.annotation.EventHandler
+import org.axonframework.messaging.core.annotation.Namespace
+import org.axonframework.messaging.queryhandling.QueryResponseMessage
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.queryhandling.annotation.QueryHandler
 import org.springframework.data.domain.Page
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Component
@@ -41,7 +41,7 @@ private val logger = KotlinLogging.logger {}
  * Implementation of the Polyflow Data Entry View API using JPA to create the persistence model.
  */
 @Component
-@ProcessingGroup(PROCESSING_GROUP)
+@Namespace(PROCESSING_GROUP)
 class JpaPolyflowViewDataEntryService(
   val dataEntryRepository: DataEntryRepository,
   val objectMapper: ObjectMapper,
@@ -57,7 +57,7 @@ class JpaPolyflowViewDataEntryService(
   }
 
   @QueryHandler
-  override fun query(query: DataEntryForIdentityQuery, metaData: MetaData): QueryResponseMessage<DataEntry> {
+  override fun query(query: DataEntryForIdentityQuery, metaData: Metadata): QueryResponseMessage {
     val specification = composeAnd(listOf(hasEntryId(query.entryId), hasEntryType(query.entryType)))
     return dataEntryRepository.findOne(specification).map {
       QueryResponseMessageResponseType.asQueryResponseMessage<DataEntry>(
@@ -67,13 +67,13 @@ class JpaPolyflowViewDataEntryService(
     }.orElse(
       QueryResponseMessageResponseType.asQueryResponseMessage(
         payload = null,
-        metaData = MetaData.emptyInstance()
+        metaData = Metadata.emptyInstance()
       )
     )
   }
 
   @QueryHandler
-  override fun query(query: DataEntriesForDataEntryTypeQuery, metaData: MetaData): QueryResponseMessage<DataEntriesQueryResult> {
+  override fun query(query: DataEntriesForDataEntryTypeQuery, metaData: Metadata): QueryResponseMessage {
     val specification = hasEntryType(query.entryType)
     val pageRequest = pageRequest(query.page, query.size, query.sort)
     val page = dataEntryRepository.findAll(specification, pageRequest)
@@ -81,7 +81,7 @@ class JpaPolyflowViewDataEntryService(
   }
 
   @QueryHandler
-  override fun query(query: DataEntriesForUserQuery, metaData: MetaData): QueryResponseMessage<DataEntriesQueryResult> {
+  override fun query(query: DataEntriesForUserQuery, metaData: Metadata): QueryResponseMessage {
 
     val authorizedPrincipals: Set<AuthorizationPrincipal> = setOf(user(query.user.username)).plus(query.user.groups.map { group(it) })
     val criteria: List<Criterion> = toCriteria(query.filters)
@@ -95,7 +95,7 @@ class JpaPolyflowViewDataEntryService(
   }
 
   @QueryHandler
-  override fun query(query: DataEntriesQuery, metaData: MetaData): QueryResponseMessage<DataEntriesQueryResult> {
+  override fun query(query: DataEntriesQuery, metaData: Metadata): QueryResponseMessage {
 
     val criteria: List<Criterion> = toCriteria(query.filters)
     val specification = criteria.toDataEntrySpecification(polyflowJpaViewProperties.includeCorrelatedDataEntriesInDataEntryQueries)
@@ -107,7 +107,7 @@ class JpaPolyflowViewDataEntryService(
 
   @Suppress("unused")
   @EventHandler
-  override fun on(event: DataEntryCreatedEvent, metaData: MetaData, @Timestamp eventTimestamp: Instant) {
+  override fun on(event: DataEntryCreatedEvent, metaData: Metadata, @Timestamp eventTimestamp: Instant) {
     if (isDisabledByProperty()) return
 
     val savedEntity = dataEntryRepository.findByIdOrNull(DataEntryId(entryType = event.entryType, entryId = event.entryId))
@@ -135,7 +135,7 @@ class JpaPolyflowViewDataEntryService(
 
   @Suppress("unused")
   @EventHandler
-  override fun on(event: DataEntryUpdatedEvent, metaData: MetaData, @Timestamp eventTimestamp: Instant) {
+  override fun on(event: DataEntryUpdatedEvent, metaData: Metadata, @Timestamp eventTimestamp: Instant) {
     if (isDisabledByProperty()) return
 
     val savedEntity = dataEntryRepository.findByIdOrNull(DataEntryId(entryType = event.entryType, entryId = event.entryId))
@@ -164,7 +164,7 @@ class JpaPolyflowViewDataEntryService(
 
   @Suppress("unused")
   @EventHandler
-  override fun on(event: DataEntryDeletedEvent, metaData: MetaData) {
+  override fun on(event: DataEntryDeletedEvent, metaData: Metadata) {
     if (isDisabledByProperty()) return
 
     val identity = DataEntryId(entryType = event.entryType, entryId = event.entryId)
@@ -179,7 +179,7 @@ class JpaPolyflowViewDataEntryService(
 
   @Suppress("unused")
   @EventHandler
-  override fun on(event: DataEntryAnonymizedEvent, metaData: MetaData) {
+  override fun on(event: DataEntryAnonymizedEvent, metaData: Metadata) {
     if (isDisabledByProperty()) return
 
     val savedEntity = dataEntryRepository.findByIdOrNull(DataEntryId(entryType = event.entryType, entryId = event.entryId))
@@ -201,7 +201,7 @@ class JpaPolyflowViewDataEntryService(
    */
   private fun constructDataEntryResponse(
     page: Page<DataEntryEntity>
-  ): QueryResponseMessage<DataEntriesQueryResult> {
+  ): QueryResponseMessage {
 
     val payload = DataEntriesQueryResult(
       elements = page.map { it.toDataEntry(objectMapper) }.distinct().toList(),

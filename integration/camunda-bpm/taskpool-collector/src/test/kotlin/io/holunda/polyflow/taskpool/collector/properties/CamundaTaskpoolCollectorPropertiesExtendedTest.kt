@@ -10,10 +10,10 @@ import io.holunda.polyflow.taskpool.sender.process.instance.ProcessInstanceComma
 import io.holunda.polyflow.taskpool.sender.process.variable.ProcessVariableCommandSender
 import io.holunda.polyflow.taskpool.sender.task.EngineTaskCommandSender
 import org.assertj.core.api.Assertions.assertThat
-import org.axonframework.commandhandling.gateway.CommandGateway
-import org.axonframework.eventhandling.EventBus
-import org.axonframework.serialization.Serializer
-import org.axonframework.serialization.xml.XStreamSerializer
+import org.axonframework.messaging.commandhandling.gateway.CommandGateway
+import org.axonframework.messaging.eventhandling.EventSink
+import org.axonframework.conversion.Serializer
+import org.axonframework.conversion.xml.XStreamSerializer
 import org.camunda.bpm.engine.RepositoryService
 import org.camunda.bpm.engine.RuntimeService
 import org.camunda.bpm.engine.TaskService
@@ -121,11 +121,12 @@ internal class CamundaTaskpoolCollectorPropertiesExtendedTest {
    */
   private class TestMockConfiguration {
 
+    // TODO(axon4to5): Replace this Serializer bean with a Converter. AF5 no longer has a Serializer. See docs/reference-guide/modules/migration/pages/paths/serializers.adoc
     @Bean
     fun eventSerializer(): Serializer = XStreamSerializer.builder().xStream(XStream()).build()
 
     @Bean
-    fun eventBus(): EventBus = mock()
+    fun eventBus(): EventSink = mock()
 
     @Bean
     fun commandGateway(): CommandGateway = mock()

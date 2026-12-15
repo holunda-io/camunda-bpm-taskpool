@@ -23,11 +23,11 @@ import io.holunda.polyflow.view.jpa.task.TaskRepository.Companion.isAuthorizedFo
 import io.holunda.polyflow.view.jpa.update.updateTaskQuery
 import io.holunda.polyflow.view.query.PageableSortableQuery
 import io.holunda.polyflow.view.query.task.*
-import org.axonframework.config.ProcessingGroup
-import org.axonframework.eventhandling.EventHandler
-import org.axonframework.messaging.MetaData
-import org.axonframework.queryhandling.QueryHandler
-import org.axonframework.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.core.Metadata
+import org.axonframework.messaging.core.annotation.Namespace
+import org.axonframework.messaging.eventhandling.annotation.EventHandler
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.queryhandling.annotation.QueryHandler
 import org.springframework.data.jpa.domain.Specification
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Component
@@ -39,7 +39,7 @@ private val logger = KotlinLogging.logger {}
  * Implementation of the Polyflow Task View API using JPA to create the persistence model.
  */
 @Component
-@ProcessingGroup(PROCESSING_GROUP)
+@Namespace(PROCESSING_GROUP)
 class JpaPolyflowViewTaskService(
   val taskRepository: TaskRepository,
   val dataEntryRepository: DataEntryRepository,
@@ -317,7 +317,7 @@ class JpaPolyflowViewTaskService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: TaskCreatedEngineEvent, metaData: MetaData) {
+  fun on(event: TaskCreatedEngineEvent, metaData: Metadata) {
     logger.debug { "Task created $event received" }
     if (isDisabledByProperty()) {
       return
@@ -347,7 +347,7 @@ class JpaPolyflowViewTaskService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: TaskAssignedEngineEvent, metaData: MetaData) {
+  fun on(event: TaskAssignedEngineEvent, metaData: Metadata) {
     logger.debug { "Task assigned $event received" }
     if (isDisabledByProperty()) {
       return
@@ -369,7 +369,7 @@ class JpaPolyflowViewTaskService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: TaskCompletedEngineEvent, metaData: MetaData) {
+  fun on(event: TaskCompletedEngineEvent, metaData: Metadata) {
     logger.debug { "Task completed $event received" }
     if (isDisabledByProperty()) {
       return
@@ -391,7 +391,7 @@ class JpaPolyflowViewTaskService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: TaskDeletedEngineEvent, metaData: MetaData) {
+  fun on(event: TaskDeletedEngineEvent, metaData: Metadata) {
     logger.debug { "Task deleted $event received" }
     if (isDisabledByProperty()) {
       return
@@ -413,7 +413,7 @@ class JpaPolyflowViewTaskService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: TaskAttributeUpdatedEngineEvent, metaData: MetaData) {
+  fun on(event: TaskAttributeUpdatedEngineEvent, metaData: Metadata) {
     logger.debug { "Task attributes updated $event received" }
     if (isDisabledByProperty()) {
       return
@@ -435,7 +435,7 @@ class JpaPolyflowViewTaskService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: TaskCandidateGroupChanged, metaData: MetaData) {
+  fun on(event: TaskCandidateGroupChanged, metaData: Metadata) {
     logger.debug { "Task candidate groups changed $event received" }
     if (isDisabledByProperty()) {
       return
@@ -460,7 +460,7 @@ class JpaPolyflowViewTaskService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: TaskCandidateUserChanged, metaData: MetaData) {
+  fun on(event: TaskCandidateUserChanged, metaData: Metadata) {
     logger.debug { "Task user groups changed $event received" }
     if (isDisabledByProperty()) {
       return

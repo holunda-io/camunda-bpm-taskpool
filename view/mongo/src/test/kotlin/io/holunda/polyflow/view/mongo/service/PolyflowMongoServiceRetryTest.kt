@@ -8,7 +8,7 @@ import io.holunda.polyflow.view.mongo.TaskPoolMongoViewProperties
 import io.holunda.polyflow.view.mongo.task.ProcessReferenceDocument
 import io.holunda.polyflow.view.mongo.task.TaskDocument
 import io.holunda.polyflow.view.mongo.task.TaskRepository
-import org.axonframework.messaging.MetaData
+import org.axonframework.messaging.core.Metadata
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.*
 import reactor.core.publisher.Mono
@@ -49,14 +49,14 @@ class PolyflowMongoServiceRetryTest {
     )
     whenever(taskRepository.findNotDeletedById(taskId)).thenReturn(Mono.defer { results.poll() })
     whenever(taskRepository.save(any())).thenAnswer { Mono.just(it.getArgument<TaskDocument>(0)) }
-    mongoViewService.on(TaskAssignedEngineEvent(taskId, processReference, "foo:bar"), MetaData.emptyInstance())
+    mongoViewService.on(TaskAssignedEngineEvent(taskId, processReference, "foo:bar"), Metadata.emptyInstance())
     verify(taskRepository).save(taskDocument)
   }
 
   @Test
   fun `stops retrying after five attempts`() {
     whenever(taskRepository.findNotDeletedById(taskId)).thenReturn(Mono.empty())
-    mongoViewService.on(TaskAssignedEngineEvent(taskId, processReference, "foo:bar"), MetaData.emptyInstance())
+    mongoViewService.on(TaskAssignedEngineEvent(taskId, processReference, "foo:bar"), Metadata.emptyInstance())
     verify(taskRepository, never()).save(any())
   }
 }

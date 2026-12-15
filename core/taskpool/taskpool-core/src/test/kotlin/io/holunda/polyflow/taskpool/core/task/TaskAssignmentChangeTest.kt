@@ -3,7 +3,9 @@ package io.holunda.polyflow.taskpool.core.task
 import io.holunda.camunda.taskpool.api.business.addCorrelation
 import io.holunda.camunda.taskpool.api.business.newCorrelations
 import io.holunda.camunda.taskpool.api.task.*
-import org.axonframework.test.aggregate.AggregateTestFixture
+import org.axonframework.eventsourcing.configuration.EventSourcedEntityModule
+import org.axonframework.eventsourcing.configuration.EventSourcingConfigurer
+import org.axonframework.test.fixture.AxonTestFixture
 import org.camunda.bpm.engine.variable.Variables
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -14,7 +16,7 @@ import java.util.*
  */
 class TaskAssignmentChangeTest {
 
-  private val fixture: AggregateTestFixture<TaskAggregate> = AggregateTestFixture(TaskAggregate::class.java)
+  private val fixture: AxonTestFixture = AxonTestFixture.with(EventSourcingConfigurer.create().registerEntity(EventSourcedEntityModule.autodetected(String::class.java, TaskAggregate::class.java)))
   private val processReference = ProcessReference(
     definitionKey = "process_key",
     instanceId = "0815",
@@ -76,109 +78,117 @@ class TaskAssignmentChangeTest {
   @Test
   fun `should event added candidate group`() {
     fixture
-      .given(createdEvent)
-      .`when`(
+      .given()
+      .events(createdEvent)
+      .`when`()
+      .command(
         AddCandidateGroupsCommand(
           id = "4711",
           candidateGroups = setOf("nasa")
-        )
-      ).expectEvents(
+        )).then().events(
         TaskCandidateGroupChanged(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo",
           assignmentUpdateType = CamundaTaskEventType.CANDIDATE_GROUP_ADD,
           groupId = "nasa"
-        )
-      )
+        ))
   }
 
   @Test
   fun `should event added candidate user`() {
     fixture
-      .given(createdEvent)
-      .`when`(
+      .given()
+      .events(createdEvent)
+      .`when`()
+      .command(
         AddCandidateUsersCommand(
           id = "4711",
           candidateUsers = setOf("rocketman")
-        )
-      ).expectEvents(
+        )).then().events(
         TaskCandidateUserChanged(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo",
           assignmentUpdateType = CamundaTaskEventType.CANDIDATE_USER_ADD,
           userId = "rocketman"
-        )
-      )
+        ))
   }
 
   @Test
   fun `should event removed candidate group`() {
     fixture
-      .given(createdEvent)
-      .`when`(
+      .given()
+      .events(createdEvent)
+      .`when`()
+      .command(
         DeleteCandidateGroupsCommand(
           id = "4711",
           candidateGroups = setOf("muppetshow")
-        )
-      ).expectEvents(
+        )).then().events(
         TaskCandidateGroupChanged(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo",
           assignmentUpdateType = CamundaTaskEventType.CANDIDATE_GROUP_DELETE,
           groupId = "muppetshow"
-        )
-      )
+        ))
   }
 
   @Test
   fun `should event removed candidate user`() {
     fixture
-      .given(createdEvent)
-      .`when`(
+      .given()
+      .events(createdEvent)
+      .`when`()
+      .command(
         DeleteCandidateUsersCommand(
           id = "4711",
           candidateUsers = setOf("kermit")
-        )
-      ).expectEvents(
+        )).then().events(
         TaskCandidateUserChanged(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo",
           assignmentUpdateType = CamundaTaskEventType.CANDIDATE_USER_DELETE,
           userId = "kermit"
-        )
-      )
+        ))
   }
 
   @Test
   fun `should not event on completed task`() {
     fixture
-      .given(createdEvent, completedEvent)
-      .`when`(AddCandidateUsersCommand(
+      .given()
+      .events(createdEvent, completedEvent)
+      .`when`()
+      .command(AddCandidateUsersCommand(
         id = "4711",
         candidateUsers = setOf("rocketman")
-      )).expectNoEvents()
+      )).then().noEvents()
     fixture
-      .given(createdEvent, completedEvent)
-      .`when`(DeleteCandidateUsersCommand(
+      .given()
+      .events(createdEvent, completedEvent)
+      .`when`()
+      .command(DeleteCandidateUsersCommand(
         id = "4711",
         candidateUsers = setOf("kermit")
-      )).expectNoEvents()
+      )).then().noEvents()
     fixture
-      .given(createdEvent, completedEvent)
-      .`when`(DeleteCandidateGroupsCommand(
+      .given()
+      .events(createdEvent, completedEvent)
+      .`when`()
+      .command(DeleteCandidateGroupsCommand(
         id = "4711",
         candidateGroups = setOf("muppetshow")
-      )).expectNoEvents()
+      )).then().noEvents()
     fixture
-      .given(createdEvent, completedEvent)
-      .`when`(AddCandidateGroupsCommand(
+      .given()
+      .events(createdEvent, completedEvent)
+      .`when`()
+      .command(AddCandidateGroupsCommand(
         id = "4711",
         candidateGroups = setOf("nasa")
-      )).expectNoEvents()
+      )).then().noEvents()
 
 
   }
@@ -187,29 +197,37 @@ class TaskAssignmentChangeTest {
   fun `should not event on deleted task`() {
 
     fixture
-      .given(createdEvent, deletedEvent)
-      .`when`(AddCandidateUsersCommand(
+      .given()
+      .events(createdEvent, deletedEvent)
+      .`when`()
+      .command(AddCandidateUsersCommand(
         id = "4711",
         candidateUsers = setOf("rocketman")
-      )).expectNoEvents()
+      )).then().noEvents()
     fixture
-      .given(createdEvent, deletedEvent)
-      .`when`(DeleteCandidateUsersCommand(
+      .given()
+      .events(createdEvent, deletedEvent)
+      .`when`()
+      .command(DeleteCandidateUsersCommand(
         id = "4711",
         candidateUsers = setOf("kermit")
-      )).expectNoEvents()
+      )).then().noEvents()
     fixture
-      .given(createdEvent, deletedEvent)
-      .`when`(DeleteCandidateGroupsCommand(
+      .given()
+      .events(createdEvent, deletedEvent)
+      .`when`()
+      .command(DeleteCandidateGroupsCommand(
         id = "4711",
         candidateGroups = setOf("muppetshow")
-      )).expectNoEvents()
+      )).then().noEvents()
     fixture
-      .given(createdEvent, deletedEvent)
-      .`when`(AddCandidateGroupsCommand(
+      .given()
+      .events(createdEvent, deletedEvent)
+      .`when`()
+      .command(AddCandidateGroupsCommand(
         id = "4711",
         candidateGroups = setOf("nasa")
-      )).expectNoEvents()
+      )).then().noEvents()
 
   }
 

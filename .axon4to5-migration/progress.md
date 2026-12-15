@@ -95,3 +95,31 @@ This is a paused migration, not an exhausted recipe queue or a deployable result
 - [ ] **solve-manually** — resolve the open-source compatibility prerequisite, then re-enter the aggregate recipe.
 
 Caller chose to assess the blocker and keep open source; no data migration or commercial dependency was introduced.
+
+## Existing migration checkpoint requested by caller
+
+User authorized committing the current incomplete migration, including their Spring Boot 4.2.0 upgrade, and temporarily commenting out legacy upcasters afterward.
+
+Before checkpointing, attempted the required Maven Detekt goal for all 19 modules with changed Kotlin files. Results:
+
+- `core_bus-jackson`: passed.
+- `core_datapool_datapool-api`: passed.
+- `core_datapool_datapool-core`: blocked.
+- `core_taskpool_taskpool-api`: passed.
+- `core_taskpool_taskpool-core`: blocked.
+- `core_taskpool_taskpool-event`: passed.
+- `integration_camunda-bpm_engine-client`: blocked.
+- `integration_camunda-bpm_springboot-autoconfigure`: blocked.
+- `integration_camunda-bpm_springboot-starter`: blocked.
+- `integration_camunda-bpm_taskpool-collector`: blocked.
+- `integration_camunda-bpm_taskpool-job-sender`: blocked.
+- `integration_common_datapool-sender`: blocked.
+- `integration_common_tasklist-url-resolver`: passed.
+- `integration_common_taskpool-sender`: blocked.
+- `view_jpa`: blocked.
+- `view_mongo`: blocked.
+- `view_simple`: passed.
+- `view_view-api-client`: passed.
+- `view_view-api`: passed.
+
+Blocked checks fail before Detekt due to missing reactor snapshot dependencies or missing Testcontainers dependency versions. The current root reactor cannot load the Liquibase, JPA-view and Mongo-view POMs. This checkpoint does not claim successful compilation or tests for all migration changes.

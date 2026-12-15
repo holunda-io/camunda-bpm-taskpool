@@ -4,8 +4,9 @@ import io.holixon.axon.gateway.query.QueryResponseMessageResponseType
 import io.holixon.axon.gateway.query.RevisionQueryParameters
 import io.holunda.polyflow.view.query.data.*
 import org.axonframework.messaging.GenericMessage
-import org.axonframework.messaging.MetaData
-import org.axonframework.queryhandling.QueryGateway
+import org.axonframework.messaging.core.Metadata
+import org.axonframework.messaging.queryhandling.gateway.QueryGateway
+
 import java.util.concurrent.CompletableFuture
 
 /**
@@ -21,7 +22,7 @@ open class DataEntryQueryClient(
    */
   fun query(query: DataEntriesForUserQuery, revisionParams: RevisionQueryParameters? = null): CompletableFuture<DataEntriesQueryResult> =
     queryGateway.query(
-      GenericMessage.asMessage(query).andMetaData(revisionParams?.toMetaData() ?: MetaData.emptyInstance()),
+      GenericMessage.asMessage(query).andMetaData(revisionParams?.toMetaData() ?: Metadata.emptyInstance()),
       QueryResponseMessageResponseType.queryResponseMessageResponseType<DataEntriesQueryResult>()
     )
 
@@ -31,7 +32,7 @@ open class DataEntryQueryClient(
    */
   fun query(query: DataEntryForIdentityQuery, revisionParams: RevisionQueryParameters? = null): CompletableFuture<DataEntry> =
     queryGateway.query(
-      GenericMessage.asMessage(query).andMetaData(revisionParams?.toMetaData() ?: MetaData.emptyInstance()),
+      GenericMessage.asMessage(query).andMetaData(revisionParams?.toMetaData() ?: Metadata.emptyInstance()),
       QueryResponseMessageResponseType.queryResponseMessageResponseType<DataEntry>()
     )
 
@@ -41,7 +42,7 @@ open class DataEntryQueryClient(
    */
   fun query(query: DataEntriesForDataEntryTypeQuery, revisionParams: RevisionQueryParameters? = null): CompletableFuture<DataEntriesQueryResult> =
     queryGateway.query(
-      GenericMessage.asMessage(query).andMetaData(revisionParams?.toMetaData() ?: MetaData.emptyInstance()),
+      GenericMessage.asMessage(query).andMetaData(revisionParams?.toMetaData() ?: Metadata.emptyInstance()),
       QueryResponseMessageResponseType.queryResponseMessageResponseType<DataEntriesQueryResult>()
     )
 
@@ -51,7 +52,7 @@ open class DataEntryQueryClient(
    */
   fun query(query: DataEntriesQuery, revisionParams: RevisionQueryParameters? = null): CompletableFuture<DataEntriesQueryResult> =
     queryGateway.query(
-      GenericMessage.asMessage(query).andMetaData(revisionParams?.toMetaData() ?: MetaData.emptyInstance()),
+      GenericMessage.asMessage(query).andMetaData(revisionParams?.toMetaData() ?: Metadata.emptyInstance()),
       QueryResponseMessageResponseType.queryResponseMessageResponseType<DataEntriesQueryResult>()
     )
 }

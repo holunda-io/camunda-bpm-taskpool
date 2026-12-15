@@ -8,8 +8,8 @@ import io.holunda.polyflow.view.query.process.ProcessInstancesByStateQuery
 import io.holunda.polyflow.view.query.process.variable.ProcessVariableQueryResult
 import io.holunda.polyflow.view.query.process.variable.ProcessVariablesForInstanceQuery
 import io.holunda.polyflow.view.query.task.*
+import org.axonframework.messaging.queryhandling.gateway.QueryGateway
 import org.axonframework.messaging.responsetypes.ResponseTypes
-import org.axonframework.queryhandling.QueryGateway
 import java.util.*
 import java.util.concurrent.CompletableFuture
 

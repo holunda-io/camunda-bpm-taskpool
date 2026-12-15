@@ -8,13 +8,13 @@ import io.holunda.camunda.taskpool.upcast.process.ProcessInstanceResumedEvent1To
 import io.holunda.camunda.taskpool.upcast.process.ProcessInstanceStartedEvent1To2Upcaster
 import io.holunda.camunda.taskpool.upcast.process.ProcessInstanceSuspendedEvent1To2Upcaster
 import org.assertj.core.api.Assertions.assertThat
-import org.axonframework.eventhandling.EventData
-import org.axonframework.messaging.MetaData
-import org.axonframework.serialization.SimpleSerializedObject
-import org.axonframework.serialization.SimpleSerializedType
-import org.axonframework.serialization.upcasting.event.EventUpcaster
-import org.axonframework.serialization.upcasting.event.EventUpcasterChain
-import org.axonframework.serialization.upcasting.event.InitialEventRepresentation
+import org.axonframework.messaging.core.Metadata
+import org.axonframework.messaging.eventhandling.EventData
+import org.axonframework.conversion.SimpleSerializedObject
+import org.axonframework.conversion.SimpleSerializedType
+import org.axonframework.conversion.upcasting.event.EventUpcaster
+import org.axonframework.conversion.upcasting.event.EventUpcasterChain
+import org.axonframework.conversion.upcasting.event.InitialEventRepresentation
 import org.dom4j.Document
 import org.dom4j.DocumentHelper
 import org.junit.jupiter.api.Test
@@ -50,11 +50,11 @@ class ProcessInstanceEventPayloadAndCorrelationUpcasterTest {
   )
 
   private fun eventData(eventType: String, revision: String): EventData<Document> = SimpleEventData(
-    metaData = SimpleSerializedObject(DocumentHelper.createDocument(), Document::class.java, SimpleSerializedType(MetaData::class.java.name, null)),
+    metaData = SimpleSerializedObject(DocumentHelper.createDocument(), Document::class.java, SimpleSerializedType(Metadata::class.java.name, null)),
     payload = SimpleSerializedObject(DocumentHelper.parseText("<$eventType/>"), Document::class.java, SimpleSerializedType(eventType, revision)),
   )
 
-  private fun serializer() = org.axonframework.serialization.xml.XStreamSerializer.builder()
+  private fun serializer() = org.axonframework.conversion.xml.XStreamSerializer.builder()
     .xStream(XStream().apply { addPermission(AnyTypePermission.ANY) })
     .build()
 }

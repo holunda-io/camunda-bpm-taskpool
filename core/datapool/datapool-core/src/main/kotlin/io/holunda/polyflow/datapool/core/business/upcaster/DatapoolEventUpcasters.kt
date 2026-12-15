@@ -1,7 +1,7 @@
 package io.holunda.polyflow.datapool.core.business.upcaster
 
-import org.axonframework.serialization.upcasting.event.EventUpcaster
-import org.axonframework.serialization.upcasting.event.EventUpcasterChain
+import org.axonframework.conversion.upcasting.event.EventUpcaster
+import org.axonframework.conversion.upcasting.event.EventUpcasterChain
 
 /**
  * Returns a list of [EventUpcaster]s that are defined in Polyflow for data pool events. The list will be augmented as events evolve and new upcasters are

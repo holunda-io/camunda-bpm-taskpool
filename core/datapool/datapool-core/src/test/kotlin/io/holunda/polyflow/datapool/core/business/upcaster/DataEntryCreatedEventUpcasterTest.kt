@@ -2,9 +2,9 @@ package io.holunda.polyflow.datapool.core.business.upcaster
 
 import com.thoughtworks.xstream.XStream
 import org.assertj.core.api.Assertions.assertThat
-import org.axonframework.eventhandling.GenericDomainEventEntry
-import org.axonframework.serialization.upcasting.event.InitialEventRepresentation
-import org.axonframework.serialization.xml.XStreamSerializer
+import org.axonframework.messaging.eventhandling.GenericDomainEventEntry
+import org.axonframework.conversion.upcasting.event.InitialEventRepresentation
+import org.axonframework.conversion.xml.XStreamSerializer
 import org.dom4j.Document
 import org.dom4j.DocumentHelper.*
 import org.junit.jupiter.api.Test

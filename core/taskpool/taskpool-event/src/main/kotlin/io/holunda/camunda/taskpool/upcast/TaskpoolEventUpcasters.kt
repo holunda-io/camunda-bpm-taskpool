@@ -9,8 +9,8 @@ import io.holunda.camunda.taskpool.upcast.process.ProcessInstanceResumedEvent1To
 import io.holunda.camunda.taskpool.upcast.process.ProcessInstanceStartedEvent1To2Upcaster
 import io.holunda.camunda.taskpool.upcast.process.ProcessInstanceSuspendedEvent1To2Upcaster
 import io.holunda.camunda.taskpool.upcast.task.*
-import org.axonframework.serialization.upcasting.event.EventUpcaster
-import org.axonframework.serialization.upcasting.event.EventUpcasterChain
+import org.axonframework.conversion.upcasting.event.EventUpcaster
+import org.axonframework.conversion.upcasting.event.EventUpcasterChain
 
 /**
  * Returns a list of [EventUpcaster]s that are defined in Polyflow for task pool events. The list will be augmented as events evolve and new upcasters are

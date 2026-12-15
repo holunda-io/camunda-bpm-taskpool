@@ -5,7 +5,7 @@ import io.holunda.camunda.taskpool.api.task.ProcessReference
 import io.holunda.camunda.taskpool.api.task.TaskCreatedEngineEvent
 import io.holunda.polyflow.view.query.task.TasksForApplicationQuery
 import org.assertj.core.api.Assertions
-import org.axonframework.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
 import reactor.core.publisher.Flux

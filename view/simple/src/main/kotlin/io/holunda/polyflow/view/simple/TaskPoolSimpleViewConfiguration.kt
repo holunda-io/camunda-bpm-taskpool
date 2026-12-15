@@ -5,9 +5,9 @@ import io.holunda.polyflow.view.query.FilterQuery
 import io.holunda.polyflow.view.query.QueryResult
 import io.holunda.polyflow.view.simple.service.SimpleServiceViewProcessingGroup
 import jakarta.annotation.PostConstruct
-import org.axonframework.config.EventProcessingConfigurer
-import org.axonframework.eventhandling.tokenstore.inmemory.InMemoryTokenStore
-import org.axonframework.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.eventhandling.processing.streaming.token.store.inmemory.InMemoryTokenStore
+import org.axonframework.messaging.eventhandling.configuration.EventProcessingConfigurer
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.ComponentScan
 import org.springframework.context.annotation.Configuration

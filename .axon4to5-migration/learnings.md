@@ -78,3 +78,10 @@ truth for state.
 **Where:** core/taskpool/taskpool-event
 **Surprise:** Kotlin 2.5 KotlinCompileMojoBase.getSourceFilePaths unconditionally adds project.compileSourceRoots to configured sourceDirs, so the helper's sourceDirs-only strategy does not isolate this project.
 **Resolution:** Temporarily point the module's Maven main/test source roots at copied scoped sources and use the per-target Kotlin profile for compile/test. The expanded slice compiles and both routing/version tests pass. Remove both temporary build-root overrides and the profile afterward; keep production upcasters visible to normal builds.
+
+## 2026-12-15 — Migration checkpoint has an additional Maven model blocker
+**Recipe:** —
+**Trigger:** compile-error
+**Where:** bom/parent/pom.xml, integration/common/liquibase/pom.xml, view/jpa/pom.xml, view/mongo/pom.xml
+**Surprise:** The current migration tree selects Spring Boot 4.2.0. Maven cannot load the full reactor because the old Testcontainers artifact coordinates no longer have managed versions in several modules; even a reactor-wide Detekt invocation stops at model validation.
+**Resolution:** Run the required Detekt command separately against each changed Kotlin module POM, record failures, and checkpoint the existing incomplete migration as explicitly requested. Do not mix unrelated dependency repairs into temporarily disabling upcasters.

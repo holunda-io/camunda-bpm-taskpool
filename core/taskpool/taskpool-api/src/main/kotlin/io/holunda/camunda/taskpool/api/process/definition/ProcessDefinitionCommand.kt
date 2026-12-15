@@ -1,9 +1,10 @@
 package io.holunda.camunda.taskpool.api.process.definition
 
 import io.holunda.camunda.taskpool.api.task.WithFormKey
+import org.axonframework.messaging.commandhandling.annotation.Command
+import org.axonframework.modelling.annotation.TargetEntityId
 import org.camunda.bpm.engine.variable.VariableMap
 import org.camunda.bpm.engine.variable.Variables
-import org.axonframework.modelling.command.TargetAggregateIdentifier
 
 /**
  * Any command about process definition should implement this interface.
@@ -28,9 +29,10 @@ interface ProcessDefinitionCommand {
 /**
  * Informs about a process definition deployed in the engine.
  */
+@Command(routingKey = "processDefinitionId")
 data class RegisterProcessDefinitionCommand(
 
-  @TargetAggregateIdentifier
+  @TargetEntityId
   override val processDefinitionId: String,
   override val processDefinitionKey: String,
   val processDefinitionVersion: Int,
@@ -48,8 +50,9 @@ data class RegisterProcessDefinitionCommand(
 /**
  * Signals that a process definition has been suspended.
  */
+@Command(routingKey = "processDefinitionId")
 data class SuspendProcessDefinitionCommand(
-  @TargetAggregateIdentifier
+  @TargetEntityId
   override val processDefinitionId: String,
   override val processDefinitionKey: String? = null,
   override val payload: VariableMap = Variables.createVariables(),
@@ -58,8 +61,9 @@ data class SuspendProcessDefinitionCommand(
 /**
  * Signals that a process definition has been activated.
  */
+@Command(routingKey = "processDefinitionId")
 data class ActivateProcessDefinitionCommand(
-  @TargetAggregateIdentifier
+  @TargetEntityId
   override val processDefinitionId: String,
   override val processDefinitionKey: String? = null,
   override val payload: VariableMap = Variables.createVariables(),
@@ -68,8 +72,9 @@ data class ActivateProcessDefinitionCommand(
 /**
  * Signals that a process definition must be unregistered after Camunda deleted it.
  */
+@Command(routingKey = "processDefinitionId")
 data class UnregisterProcessDefinitionCommand(
-  @TargetAggregateIdentifier
+  @TargetEntityId
   override val processDefinitionId: String,
   override val processDefinitionKey: String? = null,
   override val payload: VariableMap = Variables.createVariables(),

@@ -9,10 +9,10 @@ import io.holunda.polyflow.view.ProcessDefinitionState
 import io.holunda.polyflow.view.ProcessDefinition
 import io.holunda.polyflow.view.query.process.ProcessDefinitionsStartableByUserQuery
 import io.holunda.polyflow.view.query.process.ReactiveProcessDefinitionApi
-import org.axonframework.eventhandling.EventHandler
-import org.axonframework.messaging.MetaData
-import org.axonframework.queryhandling.QueryHandler
-import org.axonframework.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.core.Metadata
+import org.axonframework.messaging.eventhandling.annotation.EventHandler
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.queryhandling.annotation.QueryHandler
 import org.springframework.stereotype.Component
 import java.util.concurrent.CompletableFuture
 
@@ -32,7 +32,7 @@ class ProcessDefinitionMongoService(
    */
   @EventHandler
   @Suppress("unused")
-  fun on(event: ProcessDefinitionRegisteredEvent, metaData: MetaData) {
+  fun on(event: ProcessDefinitionRegisteredEvent, metaData: Metadata) {
 
     logger.debug { "New process definition with id ${event.processDefinitionId} registered (${event.processName}, ${event.applicationName})." }
 
@@ -85,7 +85,7 @@ class ProcessDefinitionMongoService(
   }
 
   @QueryHandler
-  override fun query(query: ProcessDefinitionsStartableByUserQuery, metaData: MetaData): CompletableFuture<List<ProcessDefinition>> {
+  override fun query(query: ProcessDefinitionsStartableByUserQuery, metaData: Metadata): CompletableFuture<List<ProcessDefinition>> {
     // This is the naive Kotlin way, not the Mongo way it should be. Please don't laugh.
     // Get all definitions in all versions and group them by process
     return processDefinitionRepository
