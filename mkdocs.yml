@@ -126,6 +126,7 @@ nav:
       - Variable Serializer: reference-guide/components/other-variable-serializer.md
       - Bus Jackson: reference-guide/components/other-bus-jackson.md
     - Configuration Overview: reference-guide/configuration/index.md
+    - Axon Framework 5 Migration: reference-guide/configuration/axon-framework-5-migration.md
     - Configuration:
       - Mongo DB View Configuration: reference-guide/configuration/view-mongo.md
       - Persistence Configuration: reference-guide/configuration/persistence.md

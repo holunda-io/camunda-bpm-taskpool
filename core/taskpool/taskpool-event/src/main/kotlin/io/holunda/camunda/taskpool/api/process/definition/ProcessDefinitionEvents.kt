@@ -1,14 +1,16 @@
 package io.holunda.camunda.taskpool.api.process.definition
 
-import org.axonframework.serialization.Revision
+import org.axonframework.eventsourcing.annotation.EventTag
+import org.axonframework.messaging.eventhandling.annotation.Event
 import org.camunda.bpm.engine.variable.VariableMap
 import org.camunda.bpm.engine.variable.Variables
 
 /**
  * Event sent after a new process has been deployed.
  */
-@Revision("2")
+@Event(version = "2")
 data class ProcessDefinitionRegisteredEvent(
+  @EventTag(key = "ProcessDefinitionAggregate")
   val processDefinitionId: String,
   val processDefinitionKey: String,
   val processDefinitionVersion: Int,
@@ -26,8 +28,9 @@ data class ProcessDefinitionRegisteredEvent(
 /**
  * Event emitted when a process definition becomes suspended.
  */
-@Revision("2")
+@Event(version = "2")
 data class ProcessDefinitionSuspendedEvent(
+  @EventTag(key = "ProcessDefinitionAggregate")
   val processDefinitionId: String,
   val payload: VariableMap = Variables.createVariables(),
 )
@@ -35,8 +38,9 @@ data class ProcessDefinitionSuspendedEvent(
 /**
  * Event emitted when a process definition becomes active.
  */
-@Revision("2")
+@Event(version = "2")
 data class ProcessDefinitionActivatedEvent(
+  @EventTag(key = "ProcessDefinitionAggregate")
   val processDefinitionId: String,
   val payload: VariableMap = Variables.createVariables(),
 )
@@ -44,8 +48,9 @@ data class ProcessDefinitionActivatedEvent(
 /**
  * Event emitted when a process definition is unregistered after it was removed from Camunda.
  */
-@Revision("2")
+@Event(version = "2")
 data class ProcessDefinitionUnregisteredEvent(
+  @EventTag(key = "ProcessDefinitionAggregate")
   val processDefinitionId: String,
   val payload: VariableMap = Variables.createVariables(),
 )

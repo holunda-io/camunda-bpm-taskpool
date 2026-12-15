@@ -5,7 +5,8 @@ import io.holunda.camunda.taskpool.api.business.WithCorrelations
 import io.holunda.camunda.taskpool.api.business.newCorrelations
 import io.holunda.camunda.taskpool.api.task.SourceReference
 import io.holunda.camunda.taskpool.api.task.WithPayload
-import org.axonframework.serialization.Revision
+import org.axonframework.eventsourcing.annotation.EventTag
+import org.axonframework.messaging.eventhandling.annotation.Event
 import org.camunda.bpm.engine.variable.VariableMap
 import org.camunda.bpm.engine.variable.Variables
 
@@ -17,11 +18,12 @@ interface ProcessInstanceEvent : WithPayload, WithCorrelations
 /**
  * Published when a process instance starts.
  */
-@Revision("2")
+@Event(version = "2")
 data class ProcessInstanceStartedEvent(
   /**
    * Identifies the process instance.
    */
+  @EventTag(key = "ProcessInstanceAggregate")
   val processInstanceId: String,
   /**
    * Identifies the engine source of the process instance.
@@ -56,11 +58,12 @@ data class ProcessInstanceStartedEvent(
 /**
  * Published when a process instance finishes normally or is internally terminated.
  */
-@Revision("3")
+@Event(version = "3")
 data class ProcessInstanceEndedEvent(
   /**
    * Identifies the process instance.
    */
+  @EventTag(key = "ProcessInstanceAggregate")
   val processInstanceId: String,
   /**
    * Identifies the engine source of the process instance.
@@ -91,11 +94,12 @@ data class ProcessInstanceEndedEvent(
 /**
  * Published when a user or external actor cancels a process instance.
  */
-@Revision("2")
+@Event(version = "2")
 data class ProcessInstanceCancelledEvent(
   /**
    * Identifies the process instance.
    */
+  @EventTag(key = "ProcessInstanceAggregate")
   val processInstanceId: String,
   /**
    * Identifies the engine source of the process instance.
@@ -130,11 +134,12 @@ data class ProcessInstanceCancelledEvent(
 /**
  * Published when a process instance is suspended.
  */
-@Revision("2")
+@Event(version = "2")
 data class ProcessInstanceSuspendedEvent(
   /**
    * Identifies the process instance.
    */
+  @EventTag(key = "ProcessInstanceAggregate")
   val processInstanceId: String,
   /**
    * Identifies the engine source of the process instance.
@@ -157,11 +162,12 @@ data class ProcessInstanceSuspendedEvent(
 /**
  * Published when a suspended process instance is resumed.
  */
-@Revision("2")
+@Event(version = "2")
 data class ProcessInstanceResumedEvent(
   /**
    * Identifies the process instance.
    */
+  @EventTag(key = "ProcessInstanceAggregate")
   val processInstanceId: String,
   /**
    * Identifies the engine source of the process instance.

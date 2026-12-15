@@ -3,7 +3,8 @@ package io.holunda.camunda.taskpool.api.task
 import io.holunda.camunda.taskpool.api.business.CorrelationMap
 import io.holunda.camunda.taskpool.api.business.WithCorrelations
 import io.holunda.camunda.taskpool.api.business.newCorrelations
-import org.axonframework.serialization.Revision
+import org.axonframework.eventsourcing.annotation.EventTag
+import org.axonframework.messaging.eventhandling.annotation.Event
 import org.camunda.bpm.engine.variable.VariableMap
 import org.camunda.bpm.engine.variable.Variables
 import java.util.*
@@ -34,8 +35,9 @@ sealed class TaskInteractionEvent(eventType: String) : TaskEvent(eventType), Wit
 /**
  * Task created.
  */
-@Revision("4")
+@Event(version = "4")
 data class TaskCreatedEngineEvent(
+  @EventTag(key = "TaskAggregate")
   override val id: String,
   override val sourceReference: SourceReference,
   override val taskDefinitionKey: String,
@@ -58,8 +60,9 @@ data class TaskCreatedEngineEvent(
 /**
  * Task assigned to user.
  */
-@Revision("4")
+@Event(version = "4")
 data class TaskAssignedEngineEvent(
+  @EventTag(key = "TaskAggregate")
   override val id: String,
   override val sourceReference: SourceReference,
   override val taskDefinitionKey: String,
@@ -82,8 +85,9 @@ data class TaskAssignedEngineEvent(
 /**
  * Task completed.
  */
-@Revision("4")
+@Event(version = "4")
 data class TaskCompletedEngineEvent(
+  @EventTag(key = "TaskAggregate")
   override val id: String,
   override val sourceReference: SourceReference,
   override val taskDefinitionKey: String,
@@ -107,8 +111,9 @@ data class TaskCompletedEngineEvent(
 /**
  * Task deleted (happenc on instance cancellation).
  */
-@Revision("4")
+@Event(version = "4")
 data class TaskDeletedEngineEvent(
+  @EventTag(key = "TaskAggregate")
   override val id: String,
   override val sourceReference: SourceReference,
   override val taskDefinitionKey: String,
@@ -133,8 +138,9 @@ data class TaskDeletedEngineEvent(
 /**
  * Changes of task attributes (but not assignment).
  */
-@Revision("6")
+@Event(version = "6")
 data class TaskAttributeUpdatedEngineEvent(
+  @EventTag(key = "TaskAggregate")
   override val id: String,
   override val sourceReference: SourceReference,
   override val taskDefinitionKey: String,
@@ -153,7 +159,7 @@ data class TaskAttributeUpdatedEngineEvent(
 /**
  * Changes of task assignment.
  */
-@Revision("4")
+@Event(version = "4")
 sealed class TaskAssignmentUpdatedEngineEvent(
   override val id: String,
   override val sourceReference: SourceReference,
@@ -164,8 +170,9 @@ sealed class TaskAssignmentUpdatedEngineEvent(
 /**
  * Change of a candidate group.
  */
-@Revision("4")
+@Event(version = "4")
 data class TaskCandidateGroupChanged(
+  @EventTag(key = "TaskAggregate")
   override val id: String,
   override val sourceReference: SourceReference,
   override val taskDefinitionKey: String,
@@ -176,8 +183,9 @@ data class TaskCandidateGroupChanged(
 /**
  * Change of candidate user.
  */
-@Revision("4")
+@Event(version = "4")
 data class TaskCandidateUserChanged(
+  @EventTag(key = "TaskAggregate")
   override val id: String,
   override val sourceReference: SourceReference,
   override val taskDefinitionKey: String,
@@ -188,8 +196,9 @@ data class TaskCandidateUserChanged(
 /**
  * Claim executed by the user. Task engine listens to this event to change the assignee.
  */
-@Revision("4")
+@Event(version = "4")
 data class TaskClaimedEvent(
+  @EventTag(key = "TaskAggregate")
   override val id: String,
   override val sourceReference: SourceReference,
   override val taskDefinitionKey: String,
@@ -200,8 +209,9 @@ data class TaskClaimedEvent(
 /**
  * Un-claim executed by the user. Task engine listens to this event to change the assignee.
  */
-@Revision("4")
+@Event(version = "4")
 data class TaskUnclaimedEvent(
+  @EventTag(key = "TaskAggregate")
   override val id: String,
   override val sourceReference: SourceReference,
   override val taskDefinitionKey: String,
@@ -211,8 +221,9 @@ data class TaskUnclaimedEvent(
 /**
  * Complete by the user. Task engine listens to this event to complete the task.
  */
-@Revision("4")
+@Event(version = "4")
 data class TaskToBeCompletedEvent(
+  @EventTag(key = "TaskAggregate")
   override val id: String,
   override val sourceReference: SourceReference,
   override val taskDefinitionKey: String,
@@ -223,8 +234,9 @@ data class TaskToBeCompletedEvent(
 /**
  * Defer by the user. Task engine listens to this event to change the follow-up date.
  */
-@Revision("4")
+@Event(version = "4")
 data class TaskDeferredEvent(
+  @EventTag(key = "TaskAggregate")
   override val id: String,
   override val sourceReference: SourceReference,
   override val taskDefinitionKey: String,
@@ -235,8 +247,9 @@ data class TaskDeferredEvent(
 /**
  * Undefer by the user. Task engine listens to this event to change the follow-up date.
  */
-@Revision("4")
+@Event(version = "4")
 data class TaskUndeferredEvent(
+  @EventTag(key = "TaskAggregate")
   override val id: String,
   override val sourceReference: SourceReference,
   override val taskDefinitionKey: String,

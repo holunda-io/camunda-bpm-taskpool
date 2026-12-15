@@ -1,43 +1,33 @@
 # Axon Framework 4 → 5 Migration — Progress
 
-> Single source of truth. A fresh session reads this alone and resumes with zero clarifying questions.
-> **Protocol:** rewrite the relevant section, THEN commit. Never split work and bookkeeping.
-
 ## ▶︎ RESUME HERE
 
-- **next:** Establish compilation prerequisites, then migrate aggregates.
-- **recipe-loop:** aggregate (1/8)
-- **recipe:** aggregate
-- **source:** _e.g. `org.example.Order`_
-- **verify:** _exact command_
-- **tree:** _clean — last commit `<sha>` / dirty (previous session crashed)_
-- **awaiting-caller:** no
-
----
+- next: Resolve the open-source historic-event compatibility prerequisite before resuming the aggregate recipe.
+- recipe-loop: aggregate (1/8)
+- recipe: aggregate
+- source: io.holunda.polyflow.datapool.core.business.DataEntryAggregate
+- verify: ./mvnw -B -DskipTests compile
+- tree: dirty; preexisting OpenRewrite changes remain outside the focused message-identity commit
+- awaiting-caller: no; user requested the compatibility-blocker assessment, now documented
 
 ## Selection arguments (frozen frame)
 
 ```
-framework=axon configuration=spring mode=project execution=inline skip-openrewrite=true max-subagents=0 auto=false
+framework=axon configuration=spring mode=project execution=inline
+skip-openrewrite=true max-subagents=0 auto=false
 ```
-
----
 
 ## OpenRewrite
 
-```
-status: success
-ts: —
-note: OpenRewrite already ran before this invocation; skipped at user request.
-```
-
----
+status: success (reported by caller; not rerun)
+ts: before this invocation
+note: Continue existing rewrite output. Retain open-source Axon Framework 5.4.3, aggregate architecture, and Spring wiring. No application sagas.
 
 ## Recipe status
 
 | # | Recipe | Status | Items done/total | Last commit |
 |---|--------|--------|------------------|-------------|
-| 1 | aggregate | pending | 0/? | — |
+| 1 | aggregate | partially-blocked | 0/4 | — |
 | 2 | event-processor | pending | 0/? | — |
 | 3 | command-gateway | pending | 0/? | — |
 | 4 | query-gateway | pending | 0/? | — |
@@ -46,17 +36,62 @@ note: OpenRewrite already ran before this invocation; skipped at user request.
 | 7 | saga | skipped | 0/0 | — |
 | 8 | event-store | pending | 0/? | — |
 
-Legend: `pending` · `in-progress` · `done` · `partially-blocked` · `skipped`
-
----
-
 ## Queue
 
 | # | recipe | source | status | last-commit | notes |
 |---|--------|--------|--------|-------------|-------|
-
----
+| 1 | aggregate | `core/datapool/datapool-core/src/main/kotlin/io/holunda/polyflow/datapool/core/business/DataEntryAggregate.kt` | blocked | — | prerequisite-not-compiling: removed upcaster APIs |
+| 2 | aggregate | `core/taskpool/taskpool-core/src/main/kotlin/io/holunda/polyflow/taskpool/core/process/ProcessDefinitionAggregate.kt` | pending | — | Not processed; prerequisite assessment precedes recipe execution |
+| 3 | aggregate | `core/taskpool/taskpool-core/src/main/kotlin/io/holunda/polyflow/taskpool/core/process/ProcessInstanceAggregate.kt` | pending | — | Not processed; prerequisite assessment precedes recipe execution |
+| 4 | aggregate | `core/taskpool/taskpool-core/src/main/kotlin/io/holunda/polyflow/taskpool/core/task/TaskAggregate.kt` | pending | — | Not processed; prerequisite assessment precedes recipe execution |
 
 ## Caller decisions log
 
-_none yet_
+- 2026-12-15 — User: OpenRewrite already ran; framework migration only; no sagas.
+- 2026-12-15 — User: "Keep open-source Axon Framework; assess the upcaster compatibility blocker."
+
+## Verified prerequisite changes
+
+- Corrected composite Datapool event tags and process-variable instance tags.
+- Retained event revisions using `@Event(version=...)`; retained lifecycle command versions and routing via `@Command`.
+- Added direct event-sourcing dependencies to both event modules.
+- Added ADR-011 and published migration/compatibility assessment in the reference guide.
+- Datapool events: 6 tests passed (3 new regression tests, 3 existing mapper tests).
+- Taskpool API: 5 tests passed (1 new version/routing test, 4 existing sorter tests).
+- Taskpool event slice: 2 new tests passed, including revision checks for all 22 concrete event types.
+- Detekt: green for core/datapool/datapool-event, core/taskpool/taskpool-api, core/taskpool/taskpool-event.
+- Isolated-test Kotlin profile and temporary source-root overrides removed after green verification. Copied inputs remain only in ignored target output.
+
+## Verification commands
+
+```
+./mvnw -B -f core/datapool/datapool-event/pom.xml test -Dtest=DataEntryEventTagTest,MappersTest
+./mvnw -B -f core/taskpool/taskpool-api/pom.xml test -Dtest=ProcessInstanceCommandVersionTest,CommandSorterTest
+./mvnw -B -f core/taskpool/taskpool-event/pom.xml -P isolated-ProcessVariablesChangedEvent test -Dtest=ProcessVariablesEventTagTest
+./mvnw -B -P detekt -pl core/datapool/datapool-event,core/taskpool/taskpool-event,core/taskpool/taskpool-api antrun:run@detekt
+./mvnw -B -DskipTests compile
+```
+
+The isolated profile was removed after passing; re-create it through the isolated-test helper to rerun that command. It compiled the four event API source files and one test file using temporary copied Kotlin source roots. The two other test commands require locally installed reactor prerequisites, because the parent's fixed failIfNoTests setting rejects focused test selectors in prerequisite modules.
+
+## Final compile status
+
+Normal compile fails in `core/taskpool/taskpool-event` with 114 unique source diagnostics, primarily unresolved upcaster APIs and cascading inference errors. Later reactor modules are not verified. Log: `/tmp/polyflow-af5-normal-compile.log`.
+This is a paused migration, not an exhausted recipe queue or a deployable result.
+
+## Recipe result
+
+**Result:** 🚧 Blocker
+**Source:** `io.holunda.polyflow.datapool.core.business.DataEntryAggregate`
+**Recipe:** axon4to5-aggregate
+
+**Notes:** `prerequisite-not-compiling`. The event dependency module cannot compile against the selected Framework 5.4.3 because the rewritten upcaster imports name removed APIs. Source changes above are verified message prerequisites, not a successful aggregate migration. Historic XML and JSON transformations remain in place. Custom repositories, snapshots, gateways and processors still need migration after compatibility is resolved.
+
+**Learnings:** See the dated `blocker`, `investigation`, `project-shape` and `compile-error` entries in learnings.md, including the selected distribution and the project's required XML repairs and type rename.
+
+**Options:**
+- [ ] **skip** — retain the current partial state and continue independent recipes when their prerequisites allow it.
+- [ ] **revert** — undo only this recipe's changes; retain caller's original OpenRewrite output.
+- [ ] **solve-manually** — resolve the open-source compatibility prerequisite, then re-enter the aggregate recipe.
+
+Caller chose to assess the blocker and keep open source; no data migration or commercial dependency was introduced.

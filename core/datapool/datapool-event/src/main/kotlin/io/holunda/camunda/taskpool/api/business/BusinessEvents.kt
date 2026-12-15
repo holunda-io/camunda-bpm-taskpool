@@ -1,6 +1,7 @@
 package io.holunda.camunda.taskpool.api.business
 
-import org.axonframework.serialization.Revision
+import org.axonframework.eventsourcing.annotation.EventTag
+import org.axonframework.messaging.eventhandling.annotation.Event
 import org.camunda.bpm.engine.variable.VariableMap
 import org.camunda.bpm.engine.variable.Variables
 
@@ -8,7 +9,7 @@ import org.camunda.bpm.engine.variable.Variables
 /**
  * Data entry created.
  */
-@Revision("2")
+@Event(version = "2")
 data class DataEntryCreatedEvent(
   /**
    * Entry type
@@ -58,12 +59,18 @@ data class DataEntryCreatedEvent(
    * Form key.
    */
   val formKey: String? = null
-)
+) {
+  /**
+   * Identifies the existing data-entry aggregate stream without adding a payload property.
+   */
+  @EventTag(key = "DataEntryAggregate")
+  fun dataIdentity(): String = dataIdentityString(entryType = entryType, entryId = entryId)
+}
 
 /**
  * Data entry updated.
  */
-@Revision("2")
+@Event(version = "2")
 data class DataEntryUpdatedEvent(
   /**
    * Entry type
@@ -113,13 +120,19 @@ data class DataEntryUpdatedEvent(
    * Form key.
    */
   val formKey: String? = null
-)
+) {
+  /**
+   * Identifies the existing data-entry aggregate stream without adding a payload property.
+   */
+  @EventTag(key = "DataEntryAggregate")
+  fun dataIdentity(): String = dataIdentityString(entryType = entryType, entryId = entryId)
+}
 
 
 /**
  * Data entry deleted.
  */
-@Revision("1")
+@Event(version = "1")
 data class DataEntryDeletedEvent(
   /**
    * Entry type
@@ -137,12 +150,18 @@ data class DataEntryDeletedEvent(
    * State of data entry.
    */
   val state: DataEntryState = ProcessingType.UNDEFINED.of("")
-)
+) {
+  /**
+   * Identifies the existing data-entry aggregate stream without adding a payload property.
+   */
+  @EventTag(key = "DataEntryAggregate")
+  fun dataIdentity(): String = dataIdentityString(entryType = entryType, entryId = entryId)
+}
 
 /**
  * Data entry anonymized.
  */
-@Revision("1")
+@Event(version = "1")
 data class DataEntryAnonymizedEvent(
   /**
    * Entry type
@@ -169,4 +188,10 @@ data class DataEntryAnonymizedEvent(
    */
   val anonymizeModification: Modification = Modification.now(),
 
-)
+) {
+  /**
+   * Identifies the existing data-entry aggregate stream without adding a payload property.
+   */
+  @EventTag(key = "DataEntryAggregate")
+  fun dataIdentity(): String = dataIdentityString(entryType = entryType, entryId = entryId)
+}
