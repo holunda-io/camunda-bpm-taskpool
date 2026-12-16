@@ -1,8 +1,8 @@
 # Axon Framework 5 migration
 
 The migration targets open-source Axon Framework 5.4.3 and retains Spring-based
-configuration, event-sourced aggregates and the existing projections. The current
-checkpoint also upgrades Spring Boot to 4.2.0. OpenRewrite
+configuration, event-sourced aggregates and the existing projections. Spring Boot
+remains at the version selected in the parent POM, currently 3.5.16. OpenRewrite
 has already run. Manual migration and verification are tracked in
 `.axon4to5-migration/progress.md`; the complete build must pass before deployment.
 
@@ -24,6 +24,52 @@ method; callers continue constructing the same event payloads as before. Event
 modules include `axon-eventsourcing` to make the tagging annotations available.
 
 ## Application configuration
+
+### Query gateway extension removal
+
+`axon-gateway-extension:2.1.0` has been removed because its public metadata and
+response types require Axon Framework 4. Replace revision imports with
+`io.holunda.polyflow.view.query.RevisionValue` and `RevisionQueryParameters`.
+Use `QueryResponseMessages` in that package to create native query responses
+and subscription updates with revision metadata. The metadata keys are
+unchanged; numeric metadata values are now strings.
+
+`DataEntryQueryClient` implements revision waits using native subscriptions,
+including timeout and cancellation. See the [client configuration](../components/view-api-client.md#revision-aware-data-entry-queries).
+Ordinary queries use Framework 5 response classes, without `ResponseTypes` or
+`QueryResponseMessageResponseType` wrappers.
+
+The simple view uses an `EventProcessorDefinition` named `in-mem-processor`,
+selecting the `io.holunda.polyflow.view.simple` handler namespace and using its
+own in-memory token store. Its replay helper waits for shutdown, reset and
+restart in order, with a 30-second limit. This token store is not a global
+replacement for persistent processors elsewhere in an application.
+
+### Engine-client property tests
+
+Engine-client property binding does not require an event serializer bean or
+Axon metrics configuration. Its context tests retain the Camunda and messaging
+mocks while omitting the removed Framework 4 `Serializer`, `XStreamSerializer`
+and `MetricsAutoConfiguration` declarations. This test setup does not configure
+production event conversion or provide historic-event compatibility.
+
+Do not add a separate `EventSink` mock to that context when Framework 5 already
+provides an `EventStore`: both implement the sink interface and make event
+gateway configuration ambiguous.
+
+The engine-client property test supplies an `InMemoryTokenStore` for the event
+processor started by its context. This is test-only infrastructure; production
+applications still need token-store configuration suitable for their deployment.
+
+In Kotlin, supply class-valued annotation arguments as Kotlin class literals:
+
+```kotlin
+@EventSourced(tagKey = "DataEntryAggregate", idType = String::class)
+```
+
+Do not append `.java` inside this annotation: it causes kapt to fail with
+`Unsupported compile-time value CALL ... <get-java>`. Java API method arguments
+that require a `Class` still use `::class.java`.
 
 Use the Axon Framework BOM version managed by Polyflow and matching Axon Spring
 integration artifacts. Keep the aggregate-based event-storage layout and existing
@@ -92,8 +138,8 @@ Commenting out upcasters removes their unresolved APIs from compilation; it
 does not establish historic-event replay compatibility or complete the aggregate
 migration. Other Framework 5 APIs still require adaptation.
 
-Spring Boot 4.2.0 also manages Testcontainers 2, whose artifact names now carry
-the `testcontainers-` prefix. The remaining old artifact names in the Liquibase,
-JPA-view and Mongo-view POMs currently prevent the root Maven reactor from
-loading. The Testcontainers dependencies and container imports need a separate
-migration. See the [Testcontainers 2.0 release notes](https://github.com/testcontainers/testcontainers-java/releases/tag/2.0.0).
+A separate upgrade to Spring Boot 4.2.0 requires migrating Testcontainers
+dependencies and imports: Boot 4.2.0 manages Testcontainers 2, whose artifact
+names carry the `testcontainers-` prefix. The earlier Boot 4.2.0 attempt failed
+to load the Liquibase, JPA-view and Mongo-view POMs because they used the old
+artifact names. See the [Testcontainers 2.0 release notes](https://github.com/testcontainers/testcontainers-java/releases/tag/2.0.0).

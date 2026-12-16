@@ -21,9 +21,9 @@ abstract class AbstractTxAwareAccumulatingDataEntryCommandSender(
   protected val dataEntryCommands: ThreadLocal<MutableMap<String, MutableList<CommandMessage>>> =
     ThreadLocal.withInitial { mutableMapOf() }
 
-  override fun <C> send(command: CommandMessage) {
+  override fun send(command: CommandMessage) {
     // add command to list
-    dataEntryCommands.get().getOrPut(command.identifier) { mutableListOf() }.add(command)
+    dataEntryCommands.get().getOrPut(command.identifier()) { mutableListOf() }.add(command)
 
     // register synchronization only once
     if (!registered.get()) {

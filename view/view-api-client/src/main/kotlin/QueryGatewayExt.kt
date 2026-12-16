@@ -1,6 +1,6 @@
 package io.holunda.polyflow.view
 
-import io.holixon.axon.gateway.query.RevisionQueryParameters
+import io.holunda.polyflow.view.query.RevisionQueryParameters
 import io.holunda.polyflow.view.query.data.*
 import io.holunda.polyflow.view.query.process.ProcessDefinitionsStartableByUserQuery
 import io.holunda.polyflow.view.query.process.ProcessInstanceQueryResult
@@ -9,13 +9,12 @@ import io.holunda.polyflow.view.query.process.variable.ProcessVariableQueryResul
 import io.holunda.polyflow.view.query.process.variable.ProcessVariablesForInstanceQuery
 import io.holunda.polyflow.view.query.task.*
 import org.axonframework.messaging.queryhandling.gateway.QueryGateway
-import org.axonframework.messaging.responsetypes.ResponseTypes
 import java.util.*
 import java.util.concurrent.CompletableFuture
 
 /**
  * Extensions on [QueryGateway] that allow type-safe access to the [QueryGateway#query] method
- * without the need to set the correct [ResponseTypes].
+ * without the need to supply the response class explicitly.
  */
 object QueryGatewayExt {
 

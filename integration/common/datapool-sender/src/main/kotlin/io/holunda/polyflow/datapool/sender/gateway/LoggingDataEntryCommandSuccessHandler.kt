@@ -8,7 +8,7 @@ import org.axonframework.messaging.commandhandling.CommandResultMessage
  */
 open class LoggingDataEntryCommandSuccessHandler(private val logger: KLogger) : CommandSuccessHandler {
 
-  override fun apply(commandMessage: Any, commandResultMessage: CommandResultMessage<out Any?>) {
+  override fun apply(commandMessage: Any, commandResultMessage: CommandResultMessage) {
     if (logger.isDebugEnabled()) {
       logger.debug { "SENDER-102: Successfully submitted command $commandMessage" }
     }

@@ -9,7 +9,7 @@ import io.holunda.camunda.taskpool.mapper.process.activateEvent
 import io.holunda.camunda.taskpool.mapper.process.unregisterEvent
 import io.holunda.camunda.taskpool.api.process.definition.RegisterProcessDefinitionCommand
 import io.holunda.camunda.taskpool.mapper.process.registerEvent
-import io.holunda.polyflow.taskpool.core.TaskPoolCoreConfiguration
+import org.axonframework.eventsourcing.annotation.reflection.EntityCreator
 import org.axonframework.eventsourcing.annotation.EventSourcingHandler
 import org.axonframework.extension.spring.stereotype.EventSourced
 import org.axonframework.messaging.eventhandling.gateway.EventAppender
@@ -17,8 +17,8 @@ import org.axonframework.messaging.eventhandling.gateway.EventAppender
 /**
  * Command model responsible for commands on process definition.
  */
-@EventSourced(tagKey = "ProcessDefinitionAggregate", idType = String::class.java)
-class ProcessDefinitionAggregate() {
+@EventSourced(tagKey = "ProcessDefinitionAggregate", idType = String::class)
+class ProcessDefinitionAggregate @EntityCreator constructor() {
 
   lateinit var processDefinitionId: String
 

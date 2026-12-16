@@ -99,3 +99,113 @@ truth for state.
 **Where:** core/datapool/datapool-core
 **Surprise:** A standalone compile after disabling upcasters fails in Kotlin kapt with `IllegalStateException: Unsupported compile-time value CALL ... <get-java> ... kotlin.String`, before normal source diagnostics. The existing rewritten entity stereotype uses Java-class expressions in Kotlin annotation arguments.
 **Resolution:** Record the separate preexisting annotation-migration blocker without expanding the caller's checkpoint/upcaster task. The Datapool Core Maven Detekt goal is also blocked by the missing local polyflow-liquibase snapshot. Log: /tmp/polyflow-af5-without-datapool-upcasters-compile.log.
+
+## 2026-12-15 — Kotlin class literals remove the kapt annotation crash
+**Recipe:** axon4to5-aggregate
+**Trigger:** api-shape
+**Where:** DataEntryAggregate, TaskAggregate, ProcessDefinitionAggregate, ProcessInstanceAggregate
+**Surprise:** The migrated Java-style `idType = String::class.java` expression is not a valid Kotlin annotation constant and causes Kotlin 2.5 kapt to throw an internal Unsupported compile-time value exception.
+**Resolution:** Change all four annotations to `idType = String::class`; retain .java for ordinary Java API calls. Datapool kapt now emits `idType = java.lang.String.class` in its Java stub and proceeds to regular Kotlin compilation. The remaining compile errors concern unmigrated repository/snapshot/AggregateLifecycle APIs and are outside this syntax fix. Compiler validation covers the type-system guarantee; no redundant runtime test is added.
+
+## 2026-12-15 — Engine-client property tests have duplicate event sinks after migration
+**Recipe:** —
+**Trigger:** project-shape
+**Where:** integration/camunda-bpm/engine-client/CamundaEngineClientPropertiesExtendedTest
+**Surprise:** Removing the obsolete test serializer/metrics declarations fixes compilation, but the context then fails because both the migrated mock `eventBus: EventSink` and Framework 5's EventStore satisfy EventSink. EventGateway cannot choose between them.
+**Resolution:** Remove the redundant EventSink mock from this property context; retain the service mocks and every original property assertion. Framework 5 supplies the EventStore/EventSink through its normal configuration.
+
+## 2026-12-15 — Engine-client property context starts a Framework 5 streaming processor
+**Recipe:** —
+**Trigger:** project-shape
+**Where:** integration/camunda-bpm/engine-client/CamundaEngineClientPropertiesExtendedTest
+**Surprise:** After removing the duplicate sink, Framework 5 startup requires a TokenStore for the TaskEventHandlers namespace. The component scan reaches the test SpringBootApplication and its Axon auto-configuration; binding property assertions therefore starts messaging infrastructure too.
+**Resolution:** Supply an in-memory token store in the test configuration so the real context can start without persistence infrastructure. Keep every original property assertion and do not alter production processor settings.
+
+## 2026-12-15 — Gateway extension 2.1.0 is binary-incompatible with Framework 5
+**Recipe:** axon4to5-query-gateway
+**Trigger:** investigation
+**Where:** view/view-api, view/view-api-client, view/simple
+**Surprise:** The resolved dependency tree combines axon-gateway-extension 2.1.0 (compiled against Axon 4.9.4) and axon-messaging 5.4.3. javap confirms revision helpers expose removed MetaData types, the custom response type extends the removed ResponseType SPI, and RevisionAwareQueryGateway extends Axon 4's DefaultQueryGateway.
+**Resolution:** Caller first requested assessment, then explicitly authorized removing the dependency. Move revision value types into Polyflow's view API, retain the projectionRevision/queryTimeout keys and seconds-based timeout, and use native Framework 5 query/response/subscription APIs. Revision waits must retain filtering, timeout and cancellation behavior.
+
+## 2026-12-15 — GenericMessage constructor nullability differs from Metadata
+**Recipe:** axon4to5-query-gateway
+**Trigger:** compile-error
+**Where:** view/view-api-client/DataEntryQueryClient.kt
+**Surprise:** Kotlin rejects passing Framework 5 Metadata directly to the three-argument GenericMessage constructor: Metadata exposes nullable string values while that constructor requires Map<String, String>.
+**Resolution:** Materialize the revision request's known non-null metadata values as a non-null map before constructing the native message. Do not reintroduce Axon 4 GenericMessage or MetaData.
+
+## 2026-12-15 — Framework 5 message payload access is nullable
+**Recipe:** axon4to5-query-handler
+**Trigger:** compile-error
+**Where:** view/simple/src/test
+**Surprise:** The existing tests assumed a generic QueryResponseMessage payload property. Framework 5 responses are non-generic, and payloadAs(Class) returns a nullable result, so the migrated tests cannot dereference it without checking presence.
+**Resolution:** Read each expected payload using its concrete class and require presence in tests that already asserted populated results. Keep explicit null assertions for missing entries. No original data/filter/sort assertions are removed.
+
+## 2026-12-15 — Native query dispatch rejects the old duplicate handler overloads
+**Recipe:** axon4to5-query-handler
+**Trigger:** project-shape
+**Where:** view/simple/SimpleTaskPoolService
+**Surprise:** The real Framework 5 query-bus test fails with DuplicateQueryHandlerSubscriptionException: legacy nullable and current Optional-returning methods handle the same query payload. Framework 4 response-type selection had distinguished them.
+**Resolution:** Keep deprecated legacyQuery methods callable directly, but register only the current Optional-returning query handlers. Verify missing-task results through the native gateway and the client.
+
+## 2026-12-15 — Native test configuration must construct an update emitter explicitly
+**Recipe:** axon4to5-query-handler
+**Trigger:** investigation
+**Where:** view/simple/NativeQueryDispatchTest
+**Surprise:** MessagingConfigurer alone does not publish a root QueryUpdateEmitter component; the first real-bus test cannot construct its data-entry projection by fetching one.
+**Resolution:** Construct SimpleQueryUpdateEmitter from the native query bus, message type resolver and message converter in the test. This keeps update delivery real rather than mocking the revision-critical path.
+
+## 2026-12-15 — Native update emitters require an active processing context
+**Recipe:** axon4to5-query-handler
+**Trigger:** compile-error
+**Where:** view/simple/NativeQueryDispatchTest
+**Surprise:** SimpleQueryUpdateEmitter's constructor requires a non-null ProcessingContext; a native test cannot supply null as older event-emitter patterns allowed.
+**Resolution:** Inspect the selected release's unit-of-work API and run emitted updates through a real processing context for the end-to-end subscription test.
+
+## 2026-12-15 — JPA view still has a separate legacy dead-letter entity scan
+**Recipe:** axon4to5-event-processor
+**Trigger:** compile-error
+**Where:** view/jpa/PolyflowJpaViewConfiguration
+**Surprise:** A follow-up compile after migrating the JPA revision-helper imports stops during kapt at the existing EntityScan reference to DeadLetterEntry. This is separate from the gateway-extension dependency and query metadata replacement.
+**Resolution:** Record the unresolved JPA configuration migration without reintroducing the removed dependency or altering dead-letter persistence in this query-focused change. The View API, query client and simple-view production modules compile successfully.
+
+## 2026-12-15 — Kotlin unit-of-work result needs an explicit non-null type
+**Recipe:** axon4to5-query-handler
+**Trigger:** compile-error
+**Where:** view/simple/NativeQueryDispatchTest
+**Surprise:** The unit-of-work callback's generic CompletableFuture<Void> cannot be inferred from completedFuture(null) under the selected Kotlin/JSpecify signatures.
+**Resolution:** Use Unit as the test unit-of-work result and completedFuture(Unit); the test only needs to await event processing and commit.
+
+## 2026-12-15 — Native revision support is verified without the external gateway extension
+**Recipe:** axon4to5-query-gateway
+**Trigger:** other:verified-removal
+**Where:** view/view-api, view/view-api-client, view/simple, view/jpa/update
+**Surprise:** The extension's responsibilities included metadata construction, custom response wrapping, revision-aware subscription waits and response-type-based legacy query routing. Removing just the dependency or changing import prefixes would have lost these behaviors.
+**Resolution:** Remove the extension/BOM property and migrate all helper imports to io.holunda.polyflow.view.query. Native metadata/response helpers, revision waits, optional task results and the simple-view processor now pass 52 View API tests, 9 query-client tests and 51 simple-view tests, including a real query bus and active-unit-of-work update delivery. Detekt passes for all three modules, and filtered Maven dependency trees show no io.holixon.axon.gateway artifacts. The changed JPA query-update source and its three focused tests also pass in an isolated temporary build using byte-identical copies; full JPA compilation remains blocked by the preexisting DeadLetterEntry scan. No isolated scaffolding was added to repository POMs.
+
+### Datapool native repository and snapshot verification (5.4.3)
+
+- Decorating the entity repository does not replace the original repository captured by its lifecycle StateManager registration: DecoratedComponent initializes delegate lifecycle handlers as well. Use explicit repository/module registration when both entity command routing and external upsert handlers must share custom sourcing behavior.
+- Native repository loadOrCreate returns a managed wrapper whose entity may remain null when the factory declines creation without an event. Creation-event append must handle that case. A no-argument factory explicitly registered by the module can also initialize a blank entity.
+- The first-event-only AF4 stream shortcut cannot be copied to the native transaction source by cancelling after its first message: consume the complete source to retain the observed concurrency boundary. This preserves first-event state semantics but not the old read-performance benefit. Strict deletion requires full restored deletion state, so it cannot use first-event-only sourcing.
+- InMemorySnapshotStore(Converter) copies mutable snapshot payloads; its no-arg constructor is deprecated in 5.4.3 because retained entity references can mutate stored snapshots. This selected OSS artifact still has no persistent SnapshotStore implementation.
+- Jackson 3.2.3 requires shared jackson-annotations 2.22 (JsonApplyView), while Boot 3.5.16 manages annotations 2.21. Aligning that shared artifact fixes snapshot serialization without changing the Boot version. Verify real snapshot store/load, not only snapshot policy registration.
+- Expose the EventStorageEngine interface from Spring test @Bean methods: native snapshot-source decoration changes the concrete storage-engine implementation and fails when the bean advertises InMemoryEventStorageEngine.
+- Native test resources can be registered as components (e.g. DeletionStrategy); configuration parameter resolution then precedes the fixture's failing resource fallback.
+
+### Taskpool managed repository access (2026-12-16)
+
+- For ordinary Spring event-sourced entities without custom repository behavior, retain @EventSourced discovery and remove AF4 repository builder beans. External handlers can resolve the same registered repository through StateManager.
+- A native load may produce a managed wrapper with null entity state. External create-or-update handlers can emit the first event through an empty aggregate while the repository's live subscription reconstructs the managed state. Add @EntityCreator sourcing constructors; do not make all missing-state instance commands implicitly valid.
+- The Framework 5.4.3 Repository interface is sealed. Mockito tests should mock the concrete EventSourcingRepository implementation rather than the sealed base interface.
+- Native AxonTestFixture has no expectState callback. Preserve state assertions by completing the command and reading the entity through StateManager in an explicit unit of work. Do not discard state assertions during migration.
+- Framework 5 EventSink has no subscription API. Integration tests subscribe to EventBus with the (messages, context) callback, return its completion future and cancel the Registration after each test.
+
+### Datapool sender native outcomes (2026-12-16)
+
+- Native CommandGateway.send returns CommandResult; its result-message future completes exceptionally for command errors. Use the exception as Throwable for custom error callbacks instead of the removed exceptional-result SPI. Native CommandResultMessage has no payload type parameter.
+- Sequential future composition can preserve callback order and continue after failed command results. Start the first dispatch outside thenCompose when immediate dispatch errors must remain visible to the caller/surrounding transaction; otherwise CompletableFuture absorbs that synchronous error.
+- GenericCommandResultMessage(Message) retains successful result identity, metadata and payload. Wrap raw commands before gateway dispatch when callbacks need to receive the same sent command-message instance.
+- Kotlin sees nullable values on Metadata while native command-message constructors require Map<String,String>. Validate/copy metadata entries explicitly, rather than silently dropping nulls or encoding a null string.
+- Sender property-binding tests should use explicit SpringBootConfiguration/EnableAutoConfiguration and property imports when they do not supply a command gateway; broad component scanning also starts the real sender configuration.

@@ -9,6 +9,7 @@ import io.holunda.polyflow.datapool.projector.DataEntryProjector
 import org.axonframework.messaging.commandhandling.CommandMessage
 import org.axonframework.messaging.commandhandling.GenericCommandMessage
 import org.axonframework.messaging.core.Metadata
+import org.axonframework.messaging.core.annotation.AnnotationMessageTypeResolver
 import org.camunda.bpm.engine.variable.VariableMap
 
 // FIXME: reason about the API and refactor it...
@@ -21,7 +22,11 @@ abstract class AbstractDataEntryCommandSender(
   private val objectMapper: ObjectMapper
 ) : DataEntryCommandSender {
 
-  /** to be more java friendly **/
+  private val messageTypeResolver = AnnotationMessageTypeResolver()
+
+  /**
+   * Java-friendly overload with default command details.
+   */
   override fun sendDataEntryChange(
     entryType: EntryType,
     entryId: EntryId,
@@ -88,9 +93,7 @@ abstract class AbstractDataEntryCommandSender(
 
   override fun sendDataEntryChange(command: CreateOrUpdateDataEntryCommand, metaData: Metadata) {
     if (properties.enabled) {
-      val message = GenericCommandMessage
-        .asCommandMessage<CreateOrUpdateDataEntryCommand>(command)
-        .withMetaData(metaData)
+      val message = commandMessage(command, metaData)
       send(message)
     } else {
       DataEntryCommandSender.logger.debug { "Would have sent change command $command" }
@@ -99,9 +102,7 @@ abstract class AbstractDataEntryCommandSender(
 
   override fun sendDataEntryDelete(command: DeleteDataEntryCommand, metaData: Metadata) {
     if (properties.enabled) {
-      val message = GenericCommandMessage
-        .asCommandMessage<DeleteDataEntryCommand>(command)
-        .withMetaData(metaData)
+      val message = commandMessage(command, metaData)
       send(message)
     } else {
       DataEntryCommandSender.logger.debug{ "Would have sent delete command $command" }
@@ -110,19 +111,22 @@ abstract class AbstractDataEntryCommandSender(
 
   override fun sendDataEntryAnonymize(command: AnonymizeDataEntryCommand, metaData: Metadata) {
     if (properties.enabled) {
-      val message = GenericCommandMessage
-        .asCommandMessage<AnonymizeDataEntryCommand>(command)
-        .withMetaData(metaData)
+      val message = commandMessage(command, metaData)
       send(message)
     } else {
       DataEntryCommandSender.logger.debug { "Would have sent anonymize command $command" }
     }
   }
 
+  private fun commandMessage(command: Any, metadata: Metadata): CommandMessage =
+    GenericCommandMessage(messageTypeResolver.resolveOrThrow(command), command, metadata.mapValues { (key, value) ->
+      requireNotNull(value) { "Command metadata '$key' must not be null" }
+    })
+
   /**
    * Sends a command message.
    * @param command command message to send.
    */
-  abstract fun <C> send(command: CommandMessage)
+  abstract fun send(command: CommandMessage)
 }
 

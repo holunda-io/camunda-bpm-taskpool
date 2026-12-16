@@ -27,7 +27,7 @@ open class TaskQueryClient(
    */
   open fun query(query: TaskForIdQuery): CompletableFuture<Optional<Task>> = queryGateway.query(
     query,
-    Task::class.java)
+    Task::class.java).thenApply { Optional.ofNullable(it) }
 
   /**
    * @see io.holunda.polyflow.view.query.task.TaskApi.query
@@ -43,7 +43,7 @@ open class TaskQueryClient(
    */
   open fun query(query: TaskWithDataEntriesForIdQuery): CompletableFuture<Optional<TaskWithDataEntries>> = queryGateway.query(
     query,
-    TaskWithDataEntries::class.java)
+    TaskWithDataEntries::class.java).thenApply { Optional.ofNullable(it) }
 
   /**
    * @see io.holunda.polyflow.view.query.task.TaskApi.query

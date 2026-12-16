@@ -4,9 +4,18 @@ import io.holunda.camunda.taskpool.api.process.definition.ProcessDefinitionRegis
 import io.holunda.camunda.taskpool.api.process.definition.RegisterProcessDefinitionCommand
 import io.holunda.polyflow.taskpool.core.TestApplication
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.axonframework.modelling.repository.EntityNotFoundException
+import io.holunda.camunda.taskpool.api.process.definition.SuspendProcessDefinitionCommand
+import io.holunda.camunda.taskpool.api.process.definition.ActivateProcessDefinitionCommand
+import io.holunda.camunda.taskpool.api.process.definition.UnregisterProcessDefinitionCommand
+import java.util.UUID
 import org.axonframework.messaging.commandhandling.gateway.CommandGateway
 import org.axonframework.messaging.eventhandling.EventMessage
-import org.axonframework.messaging.eventhandling.EventSink
+import org.axonframework.messaging.eventhandling.EventBus
+import org.axonframework.common.Registration
+import java.util.concurrent.CompletableFuture
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -26,13 +35,23 @@ class ProcessDefinitionHandlerAggregateITest {
   private lateinit var commandGateway: CommandGateway
 
   @Autowired
-  private lateinit var eventBus: EventSink
+  private lateinit var eventBus: EventBus
 
   private val receivedEvents: MutableList<EventMessage> = mutableListOf()
 
+  private lateinit var registration: Registration
+
+  @AfterEach
+  fun unregisterHandler() {
+    if (::registration.isInitialized) registration.cancel()
+  }
+
   @BeforeEach
   fun registerHandler() {
-    eventBus.subscribe { messages -> receivedEvents.addAll(messages) }
+    registration = eventBus.subscribe { messages, _ ->
+      receivedEvents.addAll(messages)
+      CompletableFuture.completedFuture(Unit)
+    }
   }
 
   @Test
@@ -54,11 +73,20 @@ class ProcessDefinitionHandlerAggregateITest {
     )
 
 
-    commandGateway.sendAndWait<String>(command)
-    commandGateway.sendAndWait<String>(command.copy(processName = "new name"))
+    commandGateway.sendAndWait(command)
+    commandGateway.sendAndWait(command.copy(processName = "new name"))
 
     assertThat(receivedEvents.size).isEqualTo(2)
-    assertThat((receivedEvents[1].payload as ProcessDefinitionRegisteredEvent).processName).isEqualTo("new name")
+    assertThat((receivedEvents[1].payloadAs(Any::class.java) as ProcessDefinitionRegisteredEvent).processName).isEqualTo("new name")
+  }
+
+  @Test
+  fun `definition lifecycle commands reject a missing definition`() {
+    val id = UUID.randomUUID().toString()
+    listOf(SuspendProcessDefinitionCommand(id), ActivateProcessDefinitionCommand(id), UnregisterProcessDefinitionCommand(id)).forEach { command ->
+      assertThatThrownBy { commandGateway.sendAndWait(command) }.isInstanceOf(EntityNotFoundException::class.java)
+    }
+    assertThat(receivedEvents).isEmpty()
   }
 
 }

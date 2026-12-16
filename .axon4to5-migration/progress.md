@@ -2,7 +2,7 @@
 
 ## ▶︎ RESUME HERE
 
-- next: Resolve Spring Boot 4.2.0 Testcontainers coordinates and remaining Framework 5 aggregate/configuration errors; restore historic-event compatibility before deployment.
+- next: Continue the remaining Framework 5 aggregate/repository and JPA configuration migration; restore historic-event compatibility before deployment. Native query support is verified and the parent currently selects Boot 3.5.16.
 - recipe-loop: aggregate (1/8)
 - recipe: aggregate
 - source: io.holunda.polyflow.datapool.core.business.DataEntryAggregate
@@ -138,3 +138,52 @@ Blocked checks fail before Detekt due to missing reactor snapshot dependencies o
 - ADR-012 records the temporary exception to ADR-011. Historic XML/JSON replay is not supported by this checkpoint. No stored events or tracking tokens were changed.
 
 The initial recipe result above is historical. The missing upcaster API compile failure is bypassed with caller authorization; aggregate/configuration migration and historic-event compatibility are unfinished.
+
+## Native query support and gateway-extension removal
+
+- Caller authorized removing axon-gateway-extension rather than waiting for its Framework 5 port.
+- Removed the dependency and version property. All Kotlin/POM references to its classes have been migrated; filtered dependency trees for the View API, query client and simple view contain no io.holixon.axon.gateway artifacts.
+- Added native RevisionValue, RevisionQueryParameters and QueryResponseMessages in io.holunda.polyflow.view.query. Metadata retains projectionRevision/queryTimeout keys and uses string values; timeout units remain seconds.
+- DataEntryQueryClient uses native subscription queries for revision waits, with a configurable 30-second default, error/timeout propagation and cancellation. Ordinary queries remain direct typed queries. Task clients retain Optional results.
+- Updated simple-view processor wiring, token-store scope and asynchronous replay lifecycle. Removed duplicate registration of deprecated nullable task handlers while retaining the direct-call methods.
+- Full module tests: View API 52 passed; query client 9 passed; simple view 51 passed. Includes real query-bus revision/update and empty-task tests.
+- Detekt green for view/view-api, view/view-api-client and view/simple.
+- Migrated JPA helper imports, update payload types and revision-aware test clients. Full JPA compile still fails at the existing DeadLetterEntry EntityScan. Three focused JPA update-helper tests pass in /tmp/polyflow-jpa-query-update-check against byte-identical source/test copies. This isolated check does not claim that the full JPA module compiles or its integration tests pass.
+- ADR-015 and reference-guide/client documentation cover the import and metadata changes. No stored events, tracking tokens or upcaster restoration were included.
+- These fixes, along with the prior class-literal and engine-client test fixes, remain uncommitted for caller review.
+
+## Native Datapool repositories and snapshots
+
+- Replaced removed Framework 4 snapshot triggers, repository builders, parameter resolver package and aggregate lifecycle calls in Datapool Core.
+- Spring now supplies an explicit EventSourcedEntityModule. Its lifecycle registers the same native repository with StateManager and entity command handling. DataEntryAggregate retains the DataEntryAggregate tag through @EventSourcedEntity; no duplicate Spring aggregate registration.
+- Standard repository uses SnapshotPolicy.afterEvents(snapshotThreshold) and a conditional converter-backed InMemorySnapshotStore. Snapshot copies retain identity/deletion state. Open-source 5.4.3 snapshots are transient; events/tokens/storage rows are untouched.
+- Ported first-event-only sourcing to native EntityLifecycleHandler. Complete source consumption preserves concurrency boundaries but loses the previous read-performance shortcut. No snapshots; strict deletion with this mode is rejected explicitly.
+- Upserts load or initialize within ProcessingContext and append exactly one event. Direct create commands return the data identity. Strict deleted-entry commands use EntityNotFoundException. Existing strict/lax, event payload and Jackson round-trip assertions remain covered.
+- Aligned shared jackson-annotations to 2.22: Boot 3.5.16 otherwise selects 2.21, which lacks JsonApplyView required by Axon's Jackson 3.2.3 converter. Boot remains 3.5.16. Added the provided Jackson Kotlin module to the Datapool Spring test classpath.
+- Final Maven test run: 20 tests passed, zero failures/errors/skips, including the actual Spring first-event-only integration test. Log: /tmp/polyflow-datapool-native-all-tests.log.
+- Final Datapool Detekt passed: /tmp/polyflow-datapool-native-detekt.log.
+- Shared-annotations regression reactor passed: bus-jackson 26 reported tests (2 existing skips), view-api 52, view-api-client 9, simple-view 51. Log: /tmp/polyflow-jackson-annotations-regression.log.
+- ADR-016 and aggregate tuning documentation record APIs, properties and limitations. These fixes remain uncommitted. Taskpool/JPA migration blockers and historic-event upcaster compatibility are not resolved by these checks; no full-reactor success is claimed.
+
+## Native Taskpool repository access (2026-12-16)
+
+- Removed the obsolete manual EventSourcingRepository builder beans from TaskPoolCoreConfiguration. Existing Spring @EventSourced discovery supplies the three repositories; aggregate tags and String identifier types are retained.
+- Migrated ExternalCommandHandler, ProcessDefinitionRegisterCommandHandler and ProcessInstanceVariablesChangeHandler to StateManager repository lookup, ProcessingContext, EventAppender and completion futures. Missing managed state is initialized for repeated task creation, definition registration and variable-first updates. Definition lifecycle operations require existing state and report EntityNotFoundException otherwise.
+- Added @EntityCreator sourcing constructors. Replaced the process-instance creation command constructor with a static handler that appends the same started event and returns the instance identifier.
+- Ported loadOptional to asynchronous Repository<String,T> access with an explicit ProcessingContext. The event-store importer filter uses UnitOfWorkFactory and preserves missing/existing/non-create decisions; storage failures propagate.
+- Removed obsolete XStream/Serializer integration-test setup. Test event storage and token storage are exposed through native interfaces. Added the provided Jackson Kotlin module to the test classpath and Mockito-Kotlin for the storage-failure test.
+- Ported event subscriptions and gateway calls in integration tests. Retained the enriched-task restored-state assertions through an explicit native managed-state read. Subscription registrations are cancelled after tests.
+- Final Maven run: ./mvnw -o -pl core/taskpool/taskpool-core '-Dtest=*Test,*ITest' test: 60 passed, zero failures/errors/skips, including 7 Spring integration tests. Log: /tmp/polyflow-taskpool-native-all-tests.log.
+- ./mvnw -o -P detekt -pl core/taskpool/taskpool-core antrun:run@detekt passed. Log: /tmp/polyflow-taskpool-native-detekt.log. git diff --check passed.
+- ADR-017 and the existing Taskpool Core reference page document wiring and extension API changes. These fixes remain uncommitted with the prior migration fixes. No full-reactor success is claimed; remaining JPA/storage/upcaster compatibility work is unchanged.
+
+## Native Datapool sender messages and callbacks (2026-12-16)
+
+- Replaced removed asCommandMessage/withMetaData calls with annotation-resolved GenericCommandMessage construction. Change/delete/anonymize payloads and non-null string metadata are preserved. Removed unused generic sender method parameters and migrated identifier/type accessors.
+- Migrated AxonCommandListGateway to sequential future composition. Successful callbacks retain native response identity, metadata and payload through a non-generic CommandResultMessage. Error callbacks receive Throwable. Later commands continue after failed command results; an immediate first-dispatch exception remains visible to the caller. Global and per-entry disabled modes still do not dispatch.
+- Retained before-/after-commit transaction phases and completion cleanup. Tests verify both phases, rollback cleanup and reuse of a thread for the next transaction.
+- Updated both public success/error callback interface pairs and logging handlers. Corrected the documentation examples to use the gateway handler interfaces actually consumed by Spring configuration; recorded the new Throwable error signature and non-generic success result signature.
+- Narrowed PropertiesTestApplication to explicit property-binding configuration instead of scanning sender components that require an unrelated CommandGateway. Existing configuration-runner tests still exercise simple/transactional sender selection.
+- Final Maven test run: ./mvnw -o -pl integration/common/datapool-sender '-Dtest=*Test,*ITest' test: 12 passed, zero failures/errors/skips. Log: /tmp/polyflow-datapool-sender-native-all-tests.log.
+- Final module Detekt passed: /tmp/polyflow-datapool-sender-native-detekt.log. git diff --check passed.
+- ADR-018 and the Datapool Sender reference page document the API changes. These fixes remain uncommitted with prior migration work. No full-reactor success is claimed; stored events, tokens, disabled upcasters and sagas are untouched.

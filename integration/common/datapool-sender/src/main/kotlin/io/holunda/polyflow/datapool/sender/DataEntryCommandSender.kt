@@ -12,7 +12,9 @@ import java.util.function.BiFunction
  */
 interface DataEntryCommandSender {
 
-  /** Logger instance for all implementations of this interface. */
+  /**
+   * Logger instance for all implementations of this interface.
+   */
   companion object {
     val logger = KotlinLogging.logger {}
   }
@@ -92,9 +94,9 @@ interface DataEntryCommandSender {
 /**
  * Success handler for commands.
  */
-interface DataEntryCommandSuccessHandler : BiFunction<Any, CommandResultMessage<out Any?>, Unit>
+interface DataEntryCommandSuccessHandler : BiFunction<Any, CommandResultMessage, Unit>
 
 /**
  * Error handler for commands.
  */
-interface DataEntryCommandErrorHandler : BiFunction<Any, CommandResultMessage<out Any?>, Unit>
+interface DataEntryCommandErrorHandler : BiFunction<Any, Throwable, Unit>

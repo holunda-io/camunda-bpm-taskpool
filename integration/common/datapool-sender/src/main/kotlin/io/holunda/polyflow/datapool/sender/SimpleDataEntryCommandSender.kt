@@ -16,7 +16,7 @@ class SimpleDataEntryCommandSender(
   objectMapper: ObjectMapper
 ) : AbstractDataEntryCommandSender(properties, dataEntryProjector, objectMapper) {
 
-  override fun <C> send(command: CommandMessage) {
+  override fun send(command: CommandMessage) {
     if (properties.enabled) {
       commandListGateway.sendToGateway(listOf(command))
     } else {

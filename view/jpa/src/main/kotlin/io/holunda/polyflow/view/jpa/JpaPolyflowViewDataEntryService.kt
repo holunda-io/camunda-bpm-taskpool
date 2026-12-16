@@ -2,8 +2,8 @@ package io.holunda.polyflow.view.jpa
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import io.github.oshai.kotlinlogging.KotlinLogging
-import io.holixon.axon.gateway.query.QueryResponseMessageResponseType
-import io.holixon.axon.gateway.query.RevisionValue
+import io.holunda.polyflow.view.query.QueryResponseMessages
+import io.holunda.polyflow.view.query.RevisionValue
 import io.holunda.camunda.taskpool.api.business.DataEntryAnonymizedEvent
 import io.holunda.camunda.taskpool.api.business.DataEntryCreatedEvent
 import io.holunda.camunda.taskpool.api.business.DataEntryDeletedEvent
@@ -60,12 +60,12 @@ class JpaPolyflowViewDataEntryService(
   override fun query(query: DataEntryForIdentityQuery, metaData: Metadata): QueryResponseMessage {
     val specification = composeAnd(listOf(hasEntryId(query.entryId), hasEntryType(query.entryType)))
     return dataEntryRepository.findOne(specification).map {
-      QueryResponseMessageResponseType.asQueryResponseMessage<DataEntry>(
+      QueryResponseMessages.asQueryResponseMessage<DataEntry>(
         payload = it.toDataEntry(objectMapper),
         metaData = RevisionValue(it.revision).toMetaData()
       )
     }.orElse(
-      QueryResponseMessageResponseType.asQueryResponseMessage(
+      QueryResponseMessages.asQueryResponseMessage<DataEntry>(
         payload = null,
         metaData = Metadata.emptyInstance()
       )
@@ -208,7 +208,7 @@ class JpaPolyflowViewDataEntryService(
       totalElementCount = page.totalElements.toInt()
     )
 
-    return QueryResponseMessageResponseType.asQueryResponseMessage(
+    return QueryResponseMessages.asQueryResponseMessage(
       payload = payload,
       metaData = getMaxRevision(page.toList().filter { dataEntryEntity ->
         payload.elements.map { dataEntry -> dataEntry.entryType to dataEntry.entryId }

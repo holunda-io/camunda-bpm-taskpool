@@ -25,13 +25,13 @@ class DirectTxAwareAccumulatingDataEntryCommandSender(
       if (properties.enabled) {
         commandListGateway.sendToGateway(commands)
         DataEntryCommandSender.logger.trace {
-          "SENDER-TRACE: sending commands for data entry [${commands.first().identifier}]: " + commands.joinToString(
+          "SENDER-TRACE: sending commands for data entry [${commands.first().identifier()}]: " + commands.joinToString(
             ", ",
             "'",
             "'",
             -1,
             "..."
-          ) { it.commandName }
+          ) { it.type().qualifiedName().toString() }
         }
       } else {
         DataEntryCommandSender.logger.debug { "SENDER-104: Data entry sending is disabled by property. Would have sent $commands." }

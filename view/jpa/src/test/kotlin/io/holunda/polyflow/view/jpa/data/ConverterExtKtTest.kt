@@ -2,7 +2,7 @@ package io.holunda.polyflow.view.jpa.data
 
 
 import com.fasterxml.jackson.databind.ObjectMapper
-import io.holixon.axon.gateway.query.RevisionValue
+import io.holunda.polyflow.view.query.RevisionValue
 import io.holunda.camunda.taskpool.api.business.*
 import io.holunda.polyflow.view.jpa.payload.PayloadAttribute
 import org.assertj.core.api.Assertions.assertThat

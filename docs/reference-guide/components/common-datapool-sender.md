@@ -74,15 +74,15 @@ to console (success is logged in `DEBUG` log level, errors are using `ERROR` log
 In some situations, you need to handle the command outcome. For example, you may want to add a command-dispatch-error metric to monitoring. To do so,
 it is possible to provide own handlers for success and error command outcome.
 
-For Data Entry Command Sender (as a part of `Datapool Sender`) please provide a Spring Bean implementing the `io.holunda.polyflow.datapool.sender.DataEntryCommandSuccessHandler`
- and `io.holunda.polyflow.datapool.sender.DataEntryCommandErrorHandler` accordingly.
+For Data Entry Command Sender (as a part of `Datapool Sender`) please provide a Spring Bean implementing the `io.holunda.polyflow.datapool.sender.gateway.CommandSuccessHandler`
+ and `io.holunda.polyflow.datapool.sender.gateway.CommandErrorHandler` accordingly.
 
 
 ```kotlin
   @Bean
   @Primary
-  fun dataEntryCommandSuccessHandler() = object: DataEntryCommandResultHandler {
-    override fun apply(commandMessage: Any, commandResultMessage: CommandResultMessage<out Any?>) {
+  fun dataEntryCommandSuccessHandler() = object: CommandSuccessHandler {
+    override fun apply(commandMessage: Any, commandResultMessage: CommandResultMessage) {
       // do something here
       logger.info { "Success" }
     }
@@ -90,10 +90,28 @@ For Data Entry Command Sender (as a part of `Datapool Sender`) please provide a 
 
   @Bean
   @Primary
-  fun dataEntryCommandErrorHandler() = object: DataEntryCommandErrorHandler {
-    override fun apply(commandMessage: Any, commandResultMessage: CommandResultMessage<out Any?>) {
-      // do something here
-      logger.error { "Error" }
+  fun dataEntryCommandErrorHandler() = object: CommandErrorHandler {
+    override fun apply(commandMessage: Any, failure: Throwable) {
+      logger.error(failure) { "Error" }
     }
   }
 ```
+
+
+#### Framework 5 message and callback APIs
+
+The sender preserves command payloads and metadata while constructing native messages with explicit,
+annotation-resolved message types. Metadata values must be non-null strings. The gateway dispatches each
+command after the previous command completes, and continues after a failed command result. An immediate
+first-dispatch failure propagates to the caller. Disabled senders do not dispatch commands or invoke
+outcome callbacks.
+
+Success callbacks use the non-generic Framework 5 `CommandResultMessage`; access a typed payload with
+`payloadAs(MyResult::class.java)`. Error callbacks receive `Throwable` directly. The standalone
+`DataEntryCommandSuccessHandler` and `DataEntryCommandErrorHandler` interfaces use these same outcome
+signatures. Custom subclasses of `AbstractDataEntryCommandSender` override
+`send(command: CommandMessage)` without a method type parameter.
+
+Transactional sending retains its existing `send-within-transaction` setting: `true` selects the before-commit
+phase, and `false` selects after commit. Buffered commands are cleared on transaction completion, including
+rollback, so a later transaction on the same thread starts with an empty buffer.

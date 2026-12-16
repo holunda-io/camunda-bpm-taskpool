@@ -5,30 +5,34 @@ import io.holunda.camunda.taskpool.api.process.instance.*
 import io.holunda.camunda.taskpool.api.process.variable.ChangeProcessVariablesForExecutionCommand
 import io.holunda.camunda.taskpool.api.process.variable.ProcessVariablesChangedEvent
 import io.holunda.camunda.taskpool.mapper.process.*
-import io.holunda.polyflow.taskpool.core.TaskPoolCoreConfiguration
+import org.axonframework.eventsourcing.annotation.reflection.EntityCreator
 import org.axonframework.eventsourcing.annotation.EventSourcingHandler
 import org.axonframework.extension.spring.stereotype.EventSourced
 import org.axonframework.messaging.commandhandling.annotation.CommandHandler
 import org.axonframework.messaging.eventhandling.gateway.EventAppender
-import org.axonframework.modelling.entity.AggregateLifecycle
 
 /**
  * Aggregate representing the process instance.
  */
-@EventSourced(tagKey = "ProcessInstanceAggregate", idType = String::class.java)
-class ProcessInstanceAggregate() {
+@EventSourced(tagKey = "ProcessInstanceAggregate", idType = String::class)
+class ProcessInstanceAggregate @EntityCreator constructor() {
 
   lateinit var processInstanceId: String
 
   /**
-   * Create instance handler.
+   * Factory commands for process instances.
    */
-  @CommandHandler
-  constructor(cmd: StartProcessInstanceCommand) : this() {
-    logger.debug { "Process instance started ${cmd.processInstanceId}, application: ${cmd.sourceReference.applicationName}." }
-    AggregateLifecycle.apply(
-      cmd.startedEvent()
-    )
+  companion object {
+    /**
+     * Records process creation and returns the instance identifier.
+     */
+    @JvmStatic
+    @CommandHandler
+    fun start(cmd: StartProcessInstanceCommand, eventAppender: EventAppender): String {
+      logger.debug { "Process instance started ${cmd.processInstanceId}, application: ${cmd.sourceReference.applicationName}." }
+      eventAppender.append(cmd.startedEvent())
+      return cmd.processInstanceId
+    }
   }
 
   /**

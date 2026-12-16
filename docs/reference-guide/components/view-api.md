@@ -98,8 +98,12 @@ The Data Entry API lets you query data entries managed by the data pool.
 
 Projections can be built in a way, that they support and store event revision information transported by the event metadata. By doing so, you might send an
 update of the model by specifying the update revision and are waiting for the eventually consistent event delivery to the projection of this update.
-To achieve this, specify the minimum revision that a query result must fulfil to match the request. See [axon-gateway-extension](https://github.com/holixon/axon-gateway-extension).
-for more details. Please note, that not all implementations are implementing this feature. Especially, Mongo DB View is currently **NOT SUPPORTING** Revision Aware queries. 
+To achieve this, specify the minimum revision using Polyflow's
+`io.holunda.polyflow.view.query.RevisionQueryParameters` and
+[DataEntryQueryClient](./view-api-client.md#revision-aware-data-entry-queries).
+Projections use `RevisionValue` and native Framework 5 query messages to carry
+the revision. The former `axon-gateway-extension` dependency has been removed.
+Please note that Mongo DB View is currently **NOT SUPPORTING** revision-aware queries.
 
 ## Filtering, Paging and Sorting
 

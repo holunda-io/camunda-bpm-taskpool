@@ -12,6 +12,9 @@ import org.axonframework.test.fixture.AxonTestFixture
 import org.camunda.bpm.engine.variable.Variables
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.axonframework.modelling.StateManager
+import org.axonframework.messaging.core.unitofwork.UnitOfWorkFactory
+import java.util.concurrent.TimeUnit
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.*
@@ -164,7 +167,12 @@ class TaskAttributeUpdateTest {
       .events(createdEvent)
       .`when`()
       .command(
-        enrichedCommand).expectState { taskAggregate ->
+        enrichedCommand).then().success()
+    val configuration = fixture.configuration()
+    configuration.getComponent(UnitOfWorkFactory::class.java).create().executeWithResult { context ->
+      configuration.getComponent(StateManager::class.java).loadEntity(TaskAggregate::class.java, enrichedCommand.id, context)
+        .thenAccept { entity ->
+        val taskAggregate = requireNotNull(entity)
         assertThat(taskAggregate.task)
           .usingRecursiveComparison()
           .ignoringFields("candidateGroups", "candidateUsers", "createTime", "formKey")
@@ -174,7 +182,8 @@ class TaskAttributeUpdateTest {
         assertThat(taskAggregate.task.candidateUsers).isEqualTo(createdEvent.candidateUsers)
         assertThat(taskAggregate.task.createTime).isEqualTo(createdEvent.createTime)
         assertThat(taskAggregate.task.formKey).isEqualTo(createdEvent.formKey)
-      }
+        }
+    }.get(5, TimeUnit.SECONDS)
   }
 
 

@@ -1,21 +1,16 @@
 package io.holunda.polyflow.client.camunda
 
-import com.thoughtworks.xstream.XStream
-import com.thoughtworks.xstream.security.AnyTypePermission
 import org.assertj.core.api.Assertions
 import org.axonframework.messaging.commandhandling.CommandBus
 import org.axonframework.messaging.commandhandling.gateway.CommandGateway
-import org.axonframework.messaging.eventhandling.EventSink
+import org.axonframework.messaging.eventhandling.processing.streaming.token.store.TokenStore
+import org.axonframework.messaging.eventhandling.processing.streaming.token.store.inmemory.InMemoryTokenStore
 import org.axonframework.messaging.queryhandling.QueryBus
-import org.axonframework.conversion.Serializer
-import org.axonframework.conversion.xml.XStreamSerializer
-import org.axonframework.extension.springboot.autoconfig.MetricsAutoConfiguration
 import org.camunda.bpm.engine.RuntimeService
 import org.camunda.bpm.engine.TaskService
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
 import org.springframework.boot.autoconfigure.AutoConfigurations
-import org.springframework.boot.autoconfigure.AutoConfigureBefore
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 import org.springframework.context.annotation.Bean
 
@@ -63,15 +58,13 @@ class CamundaEngineClientPropertiesExtendedTest {
   /**
    * Config class without configuration annotation not to confuse others.
    */
-  @AutoConfigureBefore(MetricsAutoConfiguration::class)
   class TestMockConfiguration {
 
-    // TODO(axon4to5): Replace this Serializer bean with a Converter. AF5 no longer has a Serializer. See docs/reference-guide/modules/migration/pages/paths/serializers.adoc
+    /**
+     * Provides transient tracking tokens for the property-test event processor.
+     */
     @Bean
-    fun eventSerializer(): Serializer = XStreamSerializer.builder().xStream(XStream().apply { addPermission(AnyTypePermission.ANY) }).build()
-
-    @Bean
-    fun eventBus(): EventSink = mock()
+    fun tokenStore(): TokenStore = InMemoryTokenStore()
 
     @Bean
     fun commandBus(): CommandBus = mock()

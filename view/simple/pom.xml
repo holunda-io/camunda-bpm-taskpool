@@ -14,6 +14,16 @@
 
   <dependencies>
     <dependency>
+      <groupId>org.axonframework.extensions.spring</groupId>
+      <artifactId>axon-spring</artifactId>
+      <version>${axon-bom.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.mockito.kotlin</groupId>
+      <artifactId>mockito-kotlin</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>io.holunda.polyflow</groupId>
       <artifactId>polyflow-view-api</artifactId>
       <version>${project.version}</version>
@@ -38,6 +48,12 @@
 
 
     <!-- Testing -->
+    <dependency>
+      <groupId>io.holunda.polyflow</groupId>
+      <artifactId>polyflow-view-api-client</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>

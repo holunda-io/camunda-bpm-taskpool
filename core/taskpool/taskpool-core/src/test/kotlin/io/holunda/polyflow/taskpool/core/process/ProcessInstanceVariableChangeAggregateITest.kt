@@ -8,8 +8,11 @@ import io.holunda.polyflow.taskpool.core.TestApplication
 import org.assertj.core.api.Assertions.assertThat
 import org.axonframework.messaging.commandhandling.gateway.CommandGateway
 import org.axonframework.messaging.eventhandling.EventMessage
-import org.axonframework.messaging.eventhandling.EventSink
+import org.axonframework.messaging.eventhandling.EventBus
+import org.axonframework.common.Registration
+import java.util.concurrent.CompletableFuture
 import org.camunda.bpm.engine.variable.Variables
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -32,14 +35,24 @@ class ProcessInstanceVariableChangeAggregateITest {
   private lateinit var commandGateway: CommandGateway
 
   @Autowired
-  private lateinit var eventBus: EventSink
+  private lateinit var eventBus: EventBus
 
   private val receivedEvents: MutableList<EventMessage> = mutableListOf()
   private lateinit var processReference: ProcessReference
 
+  private lateinit var registration: Registration
+
+  @AfterEach
+  fun unregisterHandler() {
+    if (::registration.isInitialized) registration.cancel()
+  }
+
   @BeforeEach
   fun registerHandler() {
-    eventBus.subscribe { messages -> receivedEvents.addAll(messages) }
+    registration = eventBus.subscribe { messages, _ ->
+      receivedEvents.addAll(messages)
+      CompletableFuture.completedFuture(Unit)
+    }
     processReference = ProcessReference(
       definitionKey = "process_key",
       instanceId = UUID.randomUUID().toString(),
@@ -89,13 +102,13 @@ class ProcessInstanceVariableChangeAggregateITest {
       )
     )
 
-    commandGateway.sendAndWait<Void>(create)
-    commandGateway.sendAndWait<Void>(update)
+    commandGateway.sendAndWait(create)
+    commandGateway.sendAndWait(update)
 
     assertThat(receivedEvents.size).isEqualTo(2)
-    assertThat(receivedEvents[0].payload).isInstanceOf(ProcessInstanceStartedEvent::class.java)
-    assertThat(receivedEvents[1].payload).isInstanceOf(ProcessVariablesChangedEvent::class.java)
-    assertThat((receivedEvents[1].payload as ProcessVariablesChangedEvent).variableChanges).isEqualTo(update.variableChanges)
+    assertThat(receivedEvents[0].payloadAs(Any::class.java)).isInstanceOf(ProcessInstanceStartedEvent::class.java)
+    assertThat(receivedEvents[1].payloadAs(Any::class.java)).isInstanceOf(ProcessVariablesChangedEvent::class.java)
+    assertThat((receivedEvents[1].payloadAs(Any::class.java) as ProcessVariablesChangedEvent).variableChanges).isEqualTo(update.variableChanges)
   }
 
   @Test
@@ -128,11 +141,11 @@ class ProcessInstanceVariableChangeAggregateITest {
       )
     )
 
-    commandGateway.sendAndWait<Void>(update)
+    commandGateway.sendAndWait(update)
 
     assertThat(receivedEvents.size).isEqualTo(1)
-    assertThat(receivedEvents[0].payload).isInstanceOf(ProcessVariablesChangedEvent::class.java)
-    assertThat((receivedEvents[0].payload as ProcessVariablesChangedEvent).variableChanges).isEqualTo(update.variableChanges)
+    assertThat(receivedEvents[0].payloadAs(Any::class.java)).isInstanceOf(ProcessVariablesChangedEvent::class.java)
+    assertThat((receivedEvents[0].payloadAs(Any::class.java) as ProcessVariablesChangedEvent).variableChanges).isEqualTo(update.variableChanges)
 
   }
 

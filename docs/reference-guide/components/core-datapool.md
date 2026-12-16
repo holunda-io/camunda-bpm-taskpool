@@ -54,8 +54,10 @@ class MyConfiguration {
 ```
 
 By doing so, if a command is sending revision information, it will be passed to the resulting event and will be received by the projection, so the
-latter will deliver revision information in query results. The use of `RevisionAwareQueryGateway` will allow querying for specific revisions in the data entry
-projection, see documentation of `axon-gateway-extension` project.
+latter will deliver revision information in query results. Use
+`io.holunda.polyflow.view.query.RevisionValue` to encode the revision and
+`DataEntryQueryClient` with `RevisionQueryParameters` to wait for a specific
+projection revision. See [revision-aware query support](./view-api-client.md#revision-aware-data-entry-queries).
 
 ### Strategies to optimize data entry access
 

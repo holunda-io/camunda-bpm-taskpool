@@ -1,8 +1,8 @@
 package io.holunda.polyflow.view.simple.service
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import io.holixon.axon.gateway.query.QueryResponseMessageResponseType
-import io.holixon.axon.gateway.query.RevisionValue
+import io.holunda.polyflow.view.query.QueryResponseMessages
+import io.holunda.polyflow.view.query.RevisionValue
 import io.holunda.camunda.taskpool.api.process.instance.*
 import io.holunda.polyflow.view.ProcessInstance
 import io.holunda.polyflow.view.ProcessInstanceState
@@ -37,7 +37,7 @@ class SimpleProcessInstanceService(
   @QueryHandler
   override fun query(query: ProcessInstancesByStateQuery): QueryResponseMessage {
     val filtered = processInstances.values.filter { query.applyFilter(it) }
-    return QueryResponseMessageResponseType.asQueryResponseMessage(
+    return QueryResponseMessages.asQueryResponseMessage(
       payload = ProcessInstanceQueryResult(elements = filtered),
       metaData = revisionSupport.getRevisionMax(filtered.map { it.processInstanceId }).toMetaData()
     )
@@ -117,7 +117,7 @@ class SimpleProcessInstanceService(
     queryUpdateEmitter.emit(
       ProcessInstancesByStateQuery::class.java,
       { query -> query.applyFilter(processInstance) },
-      QueryResponseMessageResponseType.asSubscriptionUpdateMessage(
+      QueryResponseMessages.asSubscriptionUpdateMessage(
         payload = ProcessInstanceQueryResult(elements = listOf(processInstance)),
         metaData = revisionValue.toMetaData()
       )

@@ -6,7 +6,8 @@ import io.holunda.polyflow.bus.jackson.configurePolyflowJacksonObjectMapper
 import io.holunda.polyflow.datapool.core.DeletionStrategy
 import io.holunda.polyflow.datapool.core.configurePolyflowJacksonObjectMapperForDatapool
 import org.assertj.core.api.Assertions.assertThat
-import org.axonframework.eventsourcing.AggregateDeletedException
+import org.axonframework.modelling.repository.EntityNotFoundException
+import org.junit.jupiter.api.AfterEach
 import org.axonframework.eventsourcing.configuration.EventSourcedEntityModule
 import org.axonframework.eventsourcing.configuration.EventSourcingConfigurer
 import org.axonframework.test.fixture.AxonTestFixture
@@ -17,7 +18,18 @@ import java.util.*
 
 class DataEntryAggregateTest {
 
-  private val fixture = AxonTestFixture.with(EventSourcingConfigurer.create().registerEntity(EventSourcedEntityModule.autodetected(String::class.java, DataEntryAggregate::class.java)))
+  private lateinit var activeFixture: AxonTestFixture
+
+  private fun fixture(policy: DeletionStrategy = LAX_POLICY): AxonTestFixture = AxonTestFixture.with(
+    EventSourcingConfigurer.create()
+      .componentRegistry { registry -> registry.registerComponent(DeletionStrategy::class.java) { policy } }
+      .registerEntity(EventSourcedEntityModule.autodetected(String::class.java, DataEntryAggregate::class.java))
+  ).also { activeFixture = it }
+
+  @AfterEach
+  fun stopFixture() {
+    if (::activeFixture.isInitialized) activeFixture.stop()
+  }
 
   companion object {
     val LAX_POLICY = object : DeletionStrategy {
@@ -43,7 +55,7 @@ class DataEntryAggregateTest {
       )
     )
 
-    fixture
+    fixture()
       .given()
       .noPriorActivity()
       .`when`()
@@ -80,8 +92,7 @@ class DataEntryAggregateTest {
         correlations = newCorrelations()
       )
     )
-    fixture
-      .registerInjectableResource(LAX_POLICY)
+    fixture(LAX_POLICY)
       .given()
       .events(
         DataEntryCreatedEvent(
@@ -138,8 +149,7 @@ class DataEntryAggregateTest {
       state = ProcessingType.DELETED.of("deleted as irrelevant")
     )
 
-    fixture
-      .registerInjectableResource(LAX_POLICY)
+    fixture(LAX_POLICY)
       .given()
       .events(
         DataEntryCreatedEvent(
@@ -189,8 +199,7 @@ class DataEntryAggregateTest {
       anonymizeModification = Modification(OffsetDateTime.now(), "kermit", "kermit decided to anonymize", logNotes = "Let us anonymize this item")
     )
 
-    fixture
-      .registerInjectableResource(LAX_POLICY)
+    fixture(LAX_POLICY)
       .given()
       .events(
         DataEntryCreatedEvent(
@@ -248,8 +257,7 @@ class DataEntryAggregateTest {
       anonymizeModification = Modification(OffsetDateTime.now(), "kermit", "kermit decided to anonymize", logNotes = "Let us anonymize this item")
     )
 
-    fixture
-      .registerInjectableResource(STRICT_POLICY)
+    fixture(STRICT_POLICY)
       .given()
       .events(
         DataEntryCreatedEvent(
@@ -275,7 +283,7 @@ class DataEntryAggregateTest {
       .`when`()
       .command(anonymizeCommand)
       .then()
-      .exception(AggregateDeletedException::class.java)
+      .exception(EntityNotFoundException::class.java)
   }
 
   @Test
@@ -306,8 +314,7 @@ class DataEntryAggregateTest {
     )
 
 
-    fixture
-      .registerInjectableResource(STRICT_POLICY)
+    fixture(STRICT_POLICY)
       .given()
       .events(
         DataEntryCreatedEvent(
@@ -333,7 +340,7 @@ class DataEntryAggregateTest {
       .`when`()
       .command(deleteCommand)
       .then()
-      .exception(AggregateDeletedException::class.java)
+      .exception(EntityNotFoundException::class.java)
 
   }
 
@@ -370,8 +377,7 @@ class DataEntryAggregateTest {
     )
 
 
-    fixture
-      .registerInjectableResource(STRICT_POLICY)
+    fixture(STRICT_POLICY)
       .given()
       .events(
         DataEntryCreatedEvent(
@@ -397,7 +403,7 @@ class DataEntryAggregateTest {
       .`when`()
       .command(updateCommand)
       .then()
-      .exception(AggregateDeletedException::class.java)
+      .exception(EntityNotFoundException::class.java)
 
   }
 
@@ -434,8 +440,7 @@ class DataEntryAggregateTest {
     )
 
 
-    fixture
-      .registerInjectableResource(LAX_POLICY)
+    fixture(LAX_POLICY)
       .given()
       .events(
         DataEntryCreatedEvent(

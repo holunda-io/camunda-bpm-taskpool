@@ -4,7 +4,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import io.holunda.camunda.taskpool.api.task.*
 import io.holunda.camunda.taskpool.mapper.task.*
 import io.holunda.camunda.taskpool.model.Task
-import io.holunda.polyflow.taskpool.core.TaskPoolCoreConfiguration
+import org.axonframework.eventsourcing.annotation.reflection.EntityCreator
 import org.axonframework.eventsourcing.annotation.EventSourcingHandler
 import org.axonframework.extension.spring.stereotype.EventSourced
 import org.axonframework.messaging.commandhandling.annotation.CommandHandler
@@ -14,8 +14,8 @@ import org.axonframework.messaging.eventhandling.gateway.EventAppender
 /**
  * Main representation of the tasks available in the system.
  */
-@EventSourced(tagKey = "TaskAggregate", idType = String::class.java)
-class TaskAggregate() {
+@EventSourced(tagKey = "TaskAggregate", idType = String::class)
+class TaskAggregate @EntityCreator constructor() {
 
   private lateinit var id: String
   internal lateinit var task: Task

@@ -8,6 +8,7 @@ import io.holunda.camunda.taskpool.api.business.DataEntryUpdatedEvent
 import io.holunda.polyflow.view.DataEntry
 import io.holunda.polyflow.view.auth.User
 import io.holunda.polyflow.view.query.data.DataEntriesForUserQuery
+import io.holunda.polyflow.view.query.data.DataEntriesQueryResult
 import io.toolisticon.testing.jgiven.step
 import org.assertj.core.api.Assertions.assertThat
 import org.axonframework.messaging.core.Metadata
@@ -68,7 +69,7 @@ class DataPoolWhenStage<SELF : DataPoolWhenStage<SELF>> : DataPoolStage<SELF>() 
   private fun query(sort: String, filters: List<String>) = DataEntriesForUserQuery(User("kermit", setOf()), 1, Integer.MAX_VALUE, listOf(sort), filters)
 
   fun data_queried(filters: List<String>) = step {
-    queriedEntries.addAll(testee.query(query("+name", filters)).payload.elements)
+    queriedEntries.addAll(requireNotNull(testee.query(query("+name", filters)).payloadAs(DataEntriesQueryResult::class.java)).elements)
   }
 }
 

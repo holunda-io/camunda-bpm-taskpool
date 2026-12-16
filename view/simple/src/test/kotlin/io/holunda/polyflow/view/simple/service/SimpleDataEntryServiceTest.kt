@@ -1,6 +1,6 @@
 package io.holunda.polyflow.view.simple.service
 
-import io.holixon.axon.gateway.query.RevisionValue
+import io.holunda.polyflow.view.query.RevisionValue
 import io.holunda.camunda.taskpool.api.business.*
 import io.holunda.camunda.taskpool.api.business.AuthorizationChange.Companion.addGroup
 import io.holunda.camunda.taskpool.api.business.AuthorizationChange.Companion.addUser
@@ -13,7 +13,8 @@ import io.holunda.polyflow.view.query.data.DataEntryForIdentityQuery
 import org.assertj.core.api.Assertions.assertThat
 import org.axonframework.messaging.core.Metadata
 import org.axonframework.messaging.queryhandling.QueryResponseMessage
-import org.axonframework.messaging.queryhandling.SimpleQueryUpdateEmitter
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
+import org.mockito.kotlin.mock
 import org.camunda.bpm.engine.variable.Variables
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -26,7 +27,7 @@ import java.util.*
 
 class SimpleDataEntryServiceTest {
 
-  private var service: SimpleDataEntryService = SimpleDataEntryService(queryUpdateEmitter = SimpleQueryUpdateEmitter.builder().build())
+  private var service: SimpleDataEntryService = SimpleDataEntryService(queryUpdateEmitter = mock<QueryUpdateEmitter>())
   private val id = UUID.randomUUID().toString()
   private val id2 = UUID.randomUUID().toString()
   private val id3 = UUID.randomUUID().toString()
@@ -203,8 +204,8 @@ class SimpleDataEntryServiceTest {
     val result = service.query(
       DataEntryForIdentityQuery(entryType = "io.polyflow.test", entryId = id)
     )
-    assertThat(result.payload).isNotNull
-    assertTestDataEntry1(result.payload)
+    assertThat(result.payload()).isNotNull
+    assertTestDataEntry1(requireNotNull(result.payloadAs(DataEntry::class.java)))
   }
 
   @Test
@@ -231,7 +232,7 @@ class SimpleDataEntryServiceTest {
     assertThat(
       service.query(
         DataEntriesForUserQuery(user = User("superman", groups = setOf("avengers")))
-      ).payload.elements
+      ).entriesResult().elements
     ).isEmpty()
 
   }
@@ -270,7 +271,7 @@ class SimpleDataEntryServiceTest {
       DataEntryForIdentityQuery(entryType = "io.polyflow.test", entryId = id3)
     )
     assertThat(result).isNotNull
-    assertThat(result.payload).isNull()
+    assertThat(result.payload()).isNull()
   }
 
   @Test
@@ -279,7 +280,7 @@ class SimpleDataEntryServiceTest {
     val result = service.query(
       DataEntriesQuery(sort = listOf("+type", "-name"))
     )
-    assertThat(result.payload.elements.map { it.entryId }).containsExactlyInAnyOrder(id2, id, id4)
+    assertThat(result.entriesResult().elements.map { it.entryId }).containsExactlyInAnyOrder(id2, id, id4)
   }
 
   @Suppress("DEPRECATION")
@@ -289,7 +290,7 @@ class SimpleDataEntryServiceTest {
     val result = service.query(
       DataEntriesQuery(sort = "+type")
     )
-    assertThat(result.payload.elements.map { it.entryId }).containsExactlyInAnyOrder(id, id2, id4)
+    assertThat(result.entriesResult().elements.map { it.entryId }).containsExactlyInAnyOrder(id, id2, id4)
   }
 
   @Test
@@ -298,7 +299,7 @@ class SimpleDataEntryServiceTest {
       DataEntriesQuery(filters = listOf("key-int=2")) // key-int 2 is an attribute of data entry 2
     )
 
-    assertThat(result.payload.elements.map { it.entryId }).containsExactlyInAnyOrder(id2) // id4 is not found by correlation to id2, due to property
+    assertThat(result.entriesResult().elements.map { it.entryId }).containsExactlyInAnyOrder(id2) // id4 is not found by correlation to id2, due to property
   }
 
   @Test
@@ -307,20 +308,20 @@ class SimpleDataEntryServiceTest {
       DataEntriesForUserQuery(user = User("kermit", mutableSetOf("muppets")), involvementsOnly = true)
     )
 
-    assertThat(result.payload.elements.map { it.entryId }).containsExactlyInAnyOrder(id) // user is allowed to see two dataEntries but has only one involvement
+    assertThat(result.entriesResult().elements.map { it.entryId }).containsExactlyInAnyOrder(id) // user is allowed to see two dataEntries but has only one involvement
   }
 
   private fun assertResultIsTestEntry1(result: QueryResponseMessage) {
-    assertThat(result.payload.elements.size).isEqualTo(1)
-    val dataEntry = result.payload.elements[0]
+    assertThat(result.entriesResult().elements.size).isEqualTo(1)
+    val dataEntry = result.entriesResult().elements[0]
     assertTestDataEntry1(dataEntry)
   }
 
   private fun assertResultIsTestEntry1And2(result: QueryResponseMessage) {
-    assertThat(result.payload.elements.size).isEqualTo(2)
-    assertThat(result.payload.elements.map { it.entryId }).containsExactlyInAnyOrder(id, id2)
-    assertTestDataEntry1(result.payload.elements.first { it.entryId == id })
-    assertTestDataEntry2(result.payload.elements.first { it.entryId == id2 })
+    assertThat(result.entriesResult().elements.size).isEqualTo(2)
+    assertThat(result.entriesResult().elements.map { it.entryId }).containsExactlyInAnyOrder(id, id2)
+    assertTestDataEntry1(result.entriesResult().elements.first { it.entryId == id })
+    assertTestDataEntry2(result.entriesResult().elements.first { it.entryId == id2 })
   }
 
 
@@ -349,4 +350,5 @@ class SimpleDataEntryServiceTest {
   }
 
 
+  private fun QueryResponseMessage.entriesResult(): DataEntriesQueryResult = requireNotNull(payloadAs(DataEntriesQueryResult::class.java))
 }

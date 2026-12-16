@@ -2,7 +2,7 @@ package io.holunda.polyflow.view.jpa
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import com.fasterxml.jackson.databind.ObjectMapper
-import io.holixon.axon.gateway.query.QueryResponseMessageResponseType
+import io.holunda.polyflow.view.query.QueryResponseMessages
 import io.holunda.camunda.taskpool.api.process.instance.*
 import io.holunda.polyflow.view.jpa.JpaPolyflowViewProcessInstanceService.Companion.PROCESSING_GROUP
 import io.holunda.polyflow.view.jpa.process.*
@@ -41,7 +41,7 @@ class JpaPolyflowViewProcessInstanceService(
 
   @QueryHandler
   override fun query(query: ProcessInstancesByStateQuery): QueryResponseMessage {
-    return QueryResponseMessageResponseType.asQueryResponseMessage(
+    return QueryResponseMessages.asQueryResponseMessage(
       payload = ProcessInstanceQueryResult(
         elements = processInstanceRepository.findAll(hasStates(query.states)).map { it.toProcessInstance(objectMapper) }
       )

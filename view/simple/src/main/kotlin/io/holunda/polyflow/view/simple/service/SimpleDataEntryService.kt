@@ -1,8 +1,8 @@
 package io.holunda.polyflow.view.simple.service
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import io.holixon.axon.gateway.query.QueryResponseMessageResponseType
-import io.holixon.axon.gateway.query.RevisionValue
+import io.holunda.polyflow.view.query.QueryResponseMessages
+import io.holunda.polyflow.view.query.RevisionValue
 import io.holunda.camunda.taskpool.api.business.*
 import io.holunda.polyflow.view.DataEntry
 import io.holunda.polyflow.view.filter.createDataEntryPredicates
@@ -101,7 +101,7 @@ class SimpleDataEntryService(
     } else {
       filtered
     }
-    return QueryResponseMessageResponseType.asQueryResponseMessage(
+    return QueryResponseMessages.asQueryResponseMessage(
       payload = DataEntriesQueryResult(elements = sorted).slice(query = query),
       metaData = revisionSupport.getRevisionMax(sorted.map { it.identity }).toMetaData()
     )
@@ -114,12 +114,12 @@ class SimpleDataEntryService(
   override fun query(query: DataEntryForIdentityQuery, metaData: Metadata): QueryResponseMessage {
     val filtered = dataEntries.values.firstOrNull { query.applyFilter(it) }
     return if (filtered != null) {
-      QueryResponseMessageResponseType.asQueryResponseMessage(
+      QueryResponseMessages.asQueryResponseMessage(
         payload = filtered,
         metaData = filtered.let { revisionSupport.getRevisionMax(listOf(it.identity)).toMetaData() }
       )
     } else {
-      QueryResponseMessageResponseType.asQueryResponseMessage(
+      QueryResponseMessages.asQueryResponseMessage<DataEntry>(
         payload = null,
         metaData = Metadata.emptyInstance()
       )
@@ -133,7 +133,7 @@ class SimpleDataEntryService(
   @QueryHandler
   override fun query(query: DataEntriesForDataEntryTypeQuery, metaData: Metadata): QueryResponseMessage {
     val filtered = dataEntries.values.filter { query.applyFilter(it) }
-    return QueryResponseMessageResponseType.asQueryResponseMessage(
+    return QueryResponseMessages.asQueryResponseMessage(
       payload = DataEntriesQueryResult(elements = filtered),
       metaData = revisionSupport.getRevisionMax(filtered.map { it.identity }).toMetaData()
     )
@@ -159,7 +159,7 @@ class SimpleDataEntryService(
       filtered
     }
 
-    return QueryResponseMessageResponseType.asQueryResponseMessage(
+    return QueryResponseMessages.asQueryResponseMessage(
       payload = DataEntriesQueryResult(elements = sorted).slice(query = query),
       metaData = revisionSupport.getRevisionMax(sorted.map { it.identity }).toMetaData()
     )
@@ -178,7 +178,7 @@ class SimpleDataEntryService(
     queryUpdateEmitter.emit(
       DataEntriesForUserQuery::class.java,
       { query -> query.applyFilter(entry) },
-      QueryResponseMessageResponseType.asSubscriptionUpdateMessage(
+      QueryResponseMessages.asSubscriptionUpdateMessage(
         payload = DataEntriesQueryResult(elements = listOf(entry)),
         metaData = revisionValue.toMetaData()
       )
@@ -187,7 +187,16 @@ class SimpleDataEntryService(
     queryUpdateEmitter.emit(
       DataEntryForIdentityQuery::class.java,
       { query -> query.applyFilter(entry) },
-      QueryResponseMessageResponseType.asSubscriptionUpdateMessage(
+      QueryResponseMessages.asSubscriptionUpdateMessage(
+        payload = entry,
+        metaData = revisionValue.toMetaData()
+      )
+    )
+
+    queryUpdateEmitter.emit(
+      DataEntriesForDataEntryTypeQuery::class.java,
+      { query -> query.applyFilter(entry) },
+      QueryResponseMessages.asSubscriptionUpdateMessage(
         payload = DataEntriesQueryResult(elements = listOf(entry)),
         metaData = revisionValue.toMetaData()
       )
@@ -196,7 +205,7 @@ class SimpleDataEntryService(
     queryUpdateEmitter.emit(
       DataEntriesQuery::class.java,
       { query -> query.applyFilter(entry) },
-      QueryResponseMessageResponseType.asSubscriptionUpdateMessage(
+      QueryResponseMessages.asSubscriptionUpdateMessage(
         payload = DataEntriesQueryResult(elements = listOf(entry)),
         metaData = revisionValue.toMetaData()
       )

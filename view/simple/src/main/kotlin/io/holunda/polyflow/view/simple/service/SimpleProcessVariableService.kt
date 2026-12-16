@@ -1,8 +1,8 @@
 package io.holunda.polyflow.view.simple.service
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import io.holixon.axon.gateway.query.QueryResponseMessageResponseType
-import io.holixon.axon.gateway.query.RevisionValue
+import io.holunda.polyflow.view.query.QueryResponseMessages
+import io.holunda.polyflow.view.query.RevisionValue
 import io.holunda.camunda.taskpool.api.process.variable.ProcessVariableCreate
 import io.holunda.camunda.taskpool.api.process.variable.ProcessVariableDelete
 import io.holunda.camunda.taskpool.api.process.variable.ProcessVariableUpdate
@@ -40,7 +40,7 @@ class SimpleProcessVariableService(
   override fun query(query: ProcessVariablesForInstanceQuery): QueryResponseMessage {
     val processInstanceVariables = processVariables.getOrDefault(query.processInstanceId, emptyList())
     val filtered = processInstanceVariables.filter { query.applyFilter(it) }
-    return QueryResponseMessageResponseType.asQueryResponseMessage(
+    return QueryResponseMessages.asQueryResponseMessage(
       payload = ProcessVariableQueryResult(variables = filtered),
       metaData = revisionSupport.getRevisionMax(filtered.map { it.sourceReference.instanceId }).toMetaData()
     )

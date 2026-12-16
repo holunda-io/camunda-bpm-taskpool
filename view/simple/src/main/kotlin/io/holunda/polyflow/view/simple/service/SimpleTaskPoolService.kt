@@ -39,7 +39,6 @@ class SimpleTaskPoolService(
   /**
    * Retrieves a task for given task id.
    */
-  @QueryHandler
   @Deprecated("Deprecated in favour of Optional-version of the same query.", replaceWith = ReplaceWith("SimpleTaskPoolService.query(TaskForIdQuery)"))
   fun legacyQuery(query: TaskForIdQuery): Task? {
     logger.warn { "You are using deprecated API, consider to switch to query(TaskWithDataEntriesForIdQuery): Optional<TaskWithDataEntries>" }
@@ -69,7 +68,6 @@ class SimpleTaskPoolService(
     "Deprecated in favour of Optional-version of the same query.",
     replaceWith = ReplaceWith("SimpleTaskPoolService.query(TaskWithDataEntriesForIdQuery)")
   )
-  @QueryHandler
   fun legacyQuery(query: TaskWithDataEntriesForIdQuery): TaskWithDataEntries? {
     logger.warn { "You are using deprecated API, consider to switch to query(TaskWithDataEntriesForIdQuery): Optional<TaskWithDataEntries>" }
     return query(query).orElse(null)

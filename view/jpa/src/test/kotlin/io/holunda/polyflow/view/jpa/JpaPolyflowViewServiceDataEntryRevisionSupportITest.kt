@@ -2,8 +2,7 @@ package io.holunda.polyflow.view.jpa
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import io.github.oshai.kotlinlogging.KotlinLogging
-import io.holixon.axon.gateway.query.QueryResponseMessageResponseType
-import io.holixon.axon.gateway.query.RevisionValue
+import io.holunda.polyflow.view.query.RevisionValue
 import io.holunda.camunda.taskpool.api.business.AuthorizationChange.Companion.addGroup
 import io.holunda.camunda.taskpool.api.business.AuthorizationChange.Companion.addUser
 import io.holunda.camunda.taskpool.api.business.DataEntryCreatedEvent
@@ -23,7 +22,8 @@ import org.assertj.core.api.Assertions.assertThat
 import org.axonframework.messaging.eventhandling.GenericEventMessage
 import org.axonframework.messaging.queryhandling.gateway.QueryGateway
 import org.axonframework.eventsourcing.eventstore.EventStore
-import org.axonframework.messaging.GenericMessage
+import io.holunda.polyflow.view.DataEntryQueryClient
+import io.holunda.polyflow.view.query.RevisionQueryParameters
 import org.awaitility.Awaitility.await
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -142,10 +142,7 @@ internal class JpaPolyflowViewServiceDataEntryRevisionSupportITest {
     val query = DataEntriesQuery(filters = filters)
     val revisionValue = RevisionValue(revision = 3)
 
-    val subscription = queryGateway.query(
-      GenericMessage.asMessage(query).andMetaData(revisionValue.toMetaData()),
-      QueryResponseMessageResponseType.queryResponseMessageResponseType<DataEntriesQueryResult>()
-    )
+    val subscription = DataEntryQueryClient(queryGateway).query(query, RevisionQueryParameters(revisionValue.revision))
 
     // subscription in one thread
     val queryResult = executorService.submit(Callable {
@@ -180,10 +177,7 @@ internal class JpaPolyflowViewServiceDataEntryRevisionSupportITest {
     val query = DataEntriesForUserQuery(user = user, filters = filters)
     val revisionValue = RevisionValue(revision = 3)
 
-    val subscription = queryGateway.query(
-      GenericMessage.asMessage(query).andMetaData(revisionValue.toMetaData()),
-      QueryResponseMessageResponseType.queryResponseMessageResponseType<DataEntriesQueryResult>()
-    )
+    val subscription = DataEntryQueryClient(queryGateway).query(query, RevisionQueryParameters(revisionValue.revision))
 
     // subscription in one thread
     val queryResult = executorService.submit(Callable {
@@ -209,10 +203,7 @@ internal class JpaPolyflowViewServiceDataEntryRevisionSupportITest {
     val query = DataEntriesForUserQuery(user = user, filters = filters)
     val revisionValue = RevisionValue(revision = 1)
 
-    val subscription = queryGateway.query(
-      GenericMessage.asMessage(query).andMetaData(revisionValue.toMetaData()),
-      QueryResponseMessageResponseType.queryResponseMessageResponseType<DataEntriesQueryResult>()
-    )
+    val subscription = DataEntryQueryClient(queryGateway).query(query, RevisionQueryParameters(revisionValue.revision))
 
     // subscription in one thread
     val queryResult = executorService.submit(Callable {

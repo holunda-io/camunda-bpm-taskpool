@@ -1,7 +1,7 @@
 package io.holunda.polyflow.view.simple.service
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import io.holixon.axon.gateway.query.RevisionValue
+import io.holunda.polyflow.view.query.RevisionValue
 import java.util.concurrent.ConcurrentHashMap
 
 private val logger = KotlinLogging.logger {}
