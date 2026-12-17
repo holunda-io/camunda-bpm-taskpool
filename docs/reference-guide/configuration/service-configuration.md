@@ -25,25 +25,26 @@ Axon event store so aggregates can be loaded from their event history:
   core Liquibase master provisions `DOMAIN_EVENT_ENTRY` and
   `SNAPSHOT_EVENT_ENTRY` for this purpose.
 
-The core service also handles events and therefore needs token and dead-letter
-storage. The core master includes `TOKEN_ENTRY` and `DEAD_LETTER_ENTRY`.
+The core service also handles events and needs token storage. The core master
+includes `TOKEN_ENTRY` and retains `DEAD_LETTER_ENTRY`; active dead-letter
+queueing requires a separately supported runtime implementation, as described below.
 
 ## View service
 
 An independently deployed view service is an event-tracking consumer. It does
 not load event-sourced aggregates and does not own the event store. Its durable
-state is its projections, the tracking token that identifies its event-stream
-position, and dead letters.
+state is its projections and the tracking token that identifies its event-stream position.
+Dead-letter persistence depends on a separately supported queue implementation.
 
-Configure the independent view application with an in-memory Axon event store
-and saga store. Expose both as Spring beans so Axon uses them instead of JPA
-event-sourcing or saga persistence. The view Liquibase master still provides
-the projection, token, and dead-letter objects.
+Configure the independent view application with an in-memory Axon event store.
+Expose the storage engine through its interface so native decorators can wrap it.
+This project uses no sagas and needs no saga-store bean. The view Liquibase master
+continues to provide the projection, token and retained dead-letter objects.
 
 ```kotlin
 import io.holunda.polyflow.view.jpa.EnablePolyflowJpaView
 import org.axonframework.eventsourcing.eventstore.inmemory.InMemoryEventStorageEngine
-import org.axonframework.modelling.saga.repository.inmemory.InMemorySagaStore
+import org.axonframework.eventsourcing.eventstore.EventStorageEngine
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -52,10 +53,7 @@ import org.springframework.context.annotation.Configuration
 class ViewAxonConfiguration {
 
   @Bean
-  fun eventStorageEngine() = InMemoryEventStorageEngine()
-
-  @Bean
-  fun sagaStore() = InMemorySagaStore()
+  fun eventStorageEngine(): EventStorageEngine = InMemoryEventStorageEngine()
 }
 
 @SpringBootApplication
@@ -65,7 +63,7 @@ class ViewApplication
 
 `@EnablePolyflowJpaView` is required for a JPA view service. It imports the
 Polyflow view configuration, including the JPA entity scan for projection
-entities and Axon's `TokenEntry` and `DeadLetterEntry` entities. Do not rely on
+entities and Axon's `TokenEntry` entity. Do not rely on
 the application's `@SpringBootApplication` package scan to discover them: the
 application package commonly does not contain the Polyflow entity packages.
 
@@ -75,10 +73,14 @@ event store.
 
 ## Event processing and sagas
 
-Both core and view services process events. Both therefore require
-`TOKEN_ENTRY` and `DEAD_LETTER_ENTRY`; a dead-letter queue is event-processing
-infrastructure, not event-sourcing or saga infrastructure.
+Both core and view services process events and require token storage. The existing
+Liquibase masters also retain `DEAD_LETTER_ENTRY`, but this table alone does not
+activate a queue. The selected open-source Framework 5.4.3 dependencies do not
+provide the former `DeadLetterEntry` entity. The documented DLQ implementation
+belongs to the separate Axoniq module; see the [module catalog](https://docs.axoniq.io/axon-framework-reference/5.4/modules/).
+Polyflow does not configure a DLQ in this setup. Existing dead-letter rows and
+schemas remain untouched; using or replaying them requires a separate compatible
+queue implementation and migration assessment.
 
-Persistent sagas are optional in both services. Use Axon's in-memory saga store
-unless a service intentionally declares persistent sagas. The Polyflow core and
-view masters do not provision saga tables.
+The Polyflow core and view masters do not provision optional saga tables.
+No saga runtime is configured by this project.

@@ -48,6 +48,10 @@ public class MyViewConfiguration {
 }
 ```
 
+For Framework 5, also provide a durable `TokenStore` bean named `mongoViewTokenStore`; the view no longer
+creates a token store from the Framework 4 Mongo extension. See [processor token configuration](../configuration/view-mongo.md#framework-5-processor-tokens)
+for the required bean and token-position/replay considerations.
+
 In addition, configure a Mongo connection to a database named `tasks-payload` in `application.properties` or
 `application.yaml`:
 

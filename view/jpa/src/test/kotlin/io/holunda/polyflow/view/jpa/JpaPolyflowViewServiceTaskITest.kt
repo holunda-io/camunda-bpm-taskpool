@@ -497,7 +497,7 @@ internal class JpaPolyflowViewServiceTaskITest {
         filters = listOf("key=dataEntry1", "key=dataEntry2", "key=dataEntryFoo")
       )
     )
-    assertThat(query.payload.elements).hasSize(2)
+    assertThat(query.requiredPayload<io.holunda.polyflow.view.query.data.DataEntriesQueryResult>().elements).hasSize(2)
   }
 
   @Test
@@ -653,7 +653,7 @@ internal class JpaPolyflowViewServiceTaskITest {
   private fun captureEmittedQueryUpdates(): List<QueryUpdate<Any>> {
     val queryTypeCaptor = argumentCaptor<Class<Any>>()
     val predicateCaptor = argumentCaptor<Predicate<Any>>()
-    val updateCaptor = argumentCaptor<SubscriptionQueryUpdateMessage<Any>>()
+    val updateCaptor = argumentCaptor<SubscriptionQueryUpdateMessage>()
     verify(queryUpdateEmitter, atLeast(0)).emit(queryTypeCaptor.capture(), predicateCaptor.capture(), updateCaptor.capture())
     clearInvocations(queryUpdateEmitter)
 
@@ -669,17 +669,17 @@ internal class JpaPolyflowViewServiceTaskITest {
 
   data class QueryUpdate<E>(val queryType: Class<E>, val predicate: Predicate<E>, val update: Any) {
     @Suppress("UNCHECKED_CAST")
-    fun asTask(): Task = (this.update as GenericSubscriptionQueryUpdateMessage<Task>).payload
+    fun asTask(): Task = (this.update as GenericSubscriptionQueryUpdateMessage).requiredPayload<Task>()
 
     @Suppress("UNCHECKED_CAST")
-    fun asTaskWithDataEntries(): TaskWithDataEntries = (this.update as GenericSubscriptionQueryUpdateMessage<TaskWithDataEntries>).payload
+    fun asTaskWithDataEntries(): TaskWithDataEntries = (this.update as GenericSubscriptionQueryUpdateMessage).requiredPayload<TaskWithDataEntries>()
 
     @Suppress("UNCHECKED_CAST")
-    fun asTaskQueryResult(): TaskQueryResult = (this.update as GenericSubscriptionQueryUpdateMessage<TaskQueryResult>).payload
+    fun asTaskQueryResult(): TaskQueryResult = (this.update as GenericSubscriptionQueryUpdateMessage).requiredPayload<TaskQueryResult>()
 
     @Suppress("UNCHECKED_CAST")
     fun asTaskWithDataEntriesQueryResult(): TasksWithDataEntriesQueryResult =
-      (this.update as GenericSubscriptionQueryUpdateMessage<TasksWithDataEntriesQueryResult>).payload
+      (this.update as GenericSubscriptionQueryUpdateMessage).requiredPayload<TasksWithDataEntriesQueryResult>()
 
   }
 

@@ -209,3 +209,35 @@ truth for state.
 - GenericCommandResultMessage(Message) retains successful result identity, metadata and payload. Wrap raw commands before gateway dispatch when callbacks need to receive the same sent command-message instance.
 - Kotlin sees nullable values on Metadata while native command-message constructors require Map<String,String>. Validate/copy metadata entries explicitly, rather than silently dropping nulls or encoding a null string.
 - Sender property-binding tests should use explicit SpringBootConfiguration/EnableAutoConfiguration and property imports when they do not supply a command gateway; broad component scanning also starts the real sender configuration.
+
+### Taskpool sender callback verification (2026-12-16)
+
+- Taskpool Sender's independent gateway wrapper requires the same future/result migration as Datapool Sender; migrating one module does not remove the other's old callback SPI usages.
+- Preserve the original real task payload sequence when replacing callback-mocking tests with controlled FutureCommandResult instances. Verify command-result failure continuation and immediate dispatch failure propagation independently.
+- An unused XStream Serializer bean in sender configuration tests can be removed: sender components use command gateways and Jackson payload mapping, not the Framework 4 Serializer SPI.
+
+### Collector property-test wiring (2026-12-16)
+
+- CamundaTaskpoolCollectorPropertiesExtendedTest's eventSerializer bean was unused by collector property binding and mocked sender injection. Removing the bean and legacy imports is sufficient; a replacement converter would be unnecessary setup. The existing default, overridden and excluded-listener property scenarios all pass without it.
+
+### Engine-support smoke-test setup (2026-12-16)
+
+- A configuration smoke test that only asserts sender availability can mock CommandGateway directly instead of constructing a real DefaultCommandGateway around a mock bus. Framework 5 removed the old gateway builder.
+- Spring Boot JUnit test method parameters representing beans require explicit @Autowired in these tests. Retain the real context startup and assertions instead of omitting runtime smoke verification.
+- The starter module contains resources and tests but no src/main/kotlin. The repository's fixed-input Detekt target therefore fails there; direct CLI invocation against changed tests with the same version/config verifies the edits without adding fictitious production sources or altering shared build configuration.
+
+### JPA view timestamp and DLQ boundary (2026-12-17)
+
+- Framework 5.4.3 Timestamp is in messaging.eventhandling.annotation, not messaging.eventhandling. A stale parameter annotation appears in kapt as @error.NonExistentClass; inspect the original Kotlin imports rather than generated stubs.
+- The selected OSS axon-messaging artifact includes TokenEntry but no DeadLetterEntry. The official 5.4 module catalog lists DLQ support as io.axoniq.framework:axoniq-dead-letter-queue, and the migration guide uses io.axoniq DLQ APIs. Do not invent a classpath-compatible JPA entity or modify existing DLQ schema/data to make compilation pass.
+- Native handler regression tests can build AnnotatedEventHandlingComponent from MessagingConfigurer components and dispatch through a unit of work with Message.addToContext. TimestampParameterResolverFactory resolves the actual event message's timestamp from that context. Empty handler streams return a nullable entry; map completion to Unit for executeWithResult's non-null type bound.
+- Full JPA test compilation needs native typed payload reads even for database tests excluded from unit execution. Preserve their assertions and profiles while removing generic SubscriptionQueryUpdateMessage types and old GenericEventMessage constructors.
+- References: https://docs.axoniq.io/axon-framework-reference/5.4/modules/ and https://docs.axoniq.io/axon-framework-reference/5.4/migration/paths/dlq/ (consulted for the selected 5.4 line).
+
+### Mongo view persistence boundary (2026-12-17)
+
+- OSS Framework 5.4.3 has no MongoTokenStore replacement. Official framework comparison lists native Mongo tokens in Axoniq 5.5+; its Mongo module requires a production license. Do not revive the AF4 extension or silently substitute in-memory/SQL tokens. The caller selected an explicitly supplied durable store instead.
+- Require a named mongoViewTokenStore bean for the Mongo processor, bind that exact instance through EventProcessorDefinition, and preserve the original processor name. This avoids an unintentional generic token-store fallback and keeps token-location decisions with the application. Reject known InMemoryTokenStore instances and document custom-store durability responsibility.
+- Keeping the processor name does not transfer token positions between backends. Existing tracking-tokens documents remain untouched and unread by this change; deployment must establish compatible token state or intentionally rebuild/replay projections.
+- Removing the old synchronous Mongo factory keeps production Mongo projections reactive. Existing Testcontainers cleanup code still uses synchronous MongoClients, so its driver belongs in test scope.
+- References: https://docs.axoniq.io/axon-framework-reference/5.4/framework-comparison/ and https://docs.axoniq.io/axon-framework-reference/development/mongo/.

@@ -4,6 +4,34 @@ on your scenario.
 !!! note
     We strongly recommend to use a clustered Mongo DB or Cosmos DB installation for persistence to avoid data loss.
 
+### Framework 5 processor tokens
+
+Mongo projections remain supported, but OSS Framework 5.4.3 does not supply a compatible Mongo token store.
+The [documented Mongo replacement](https://docs.axoniq.io/axon-framework-reference/development/mongo/)
+belongs to licensed Axoniq Framework 5.5+, outside this configuration.
+
+Provide a durable native `TokenStore` bean named `mongoViewTokenStore`. You may expose an already configured
+durable store under that name:
+
+```kotlin
+@Bean(TaskPoolMongoViewConfiguration.TOKEN_STORE)
+fun mongoViewTokenStore(@Qualifier("durableProcessorTokenStore") store: TokenStore): TokenStore = store
+```
+
+Use `org.axonframework.messaging.eventhandling.processing.streaming.token.store.TokenStore` and
+`io.holunda.polyflow.view.mongo.TaskPoolMongoViewConfiguration` in the configuration above. The example
+requires the application's existing `durableProcessorTokenStore`; it does not create a storage backend.
+The view requires the named bean and rejects `InMemoryTokenStore`. A default or generically named token
+store is not selected implicitly. Applications are responsible for the durability of custom/decorated stores.
+
+The native processor keeps the name `io.holunda.camunda.taskpool.view.mongo.service`. Replay waits for
+shutdown, token reset and restart in that order, with a 30-second bound and failure propagation.
+
+Existing documents in `tracking-tokens` remain untouched and are not automatically usable by another store.
+Before deployment, establish compatible token positions or deliberately plan projection replay/rebuild.
+The `indexes.token-store` property is retained for binding compatibility but no longer creates indexes;
+the application-provided store manages its own schema and indexes.
+
 ### Configuration properties
 
 The configuration of View Mongo is performed via application properties of the component, that includes the `polyflow-view-mongo`. All configuration
@@ -49,7 +77,7 @@ polyflow:
 | `change-stream.clear-deleted-data-entries.timezone`     | Time zone to use for resolving the cron expression. Default: UTC.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Timezone                           | UTC                                | CET                                |
 | `change-stream.clear-deleted-data-entries.mode`         | How exactly should we clear deleted data entries.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | see [below](#clear-deleted-tasks)  | see [below](#clear-deleted-tasks)  | see [below](#clear-deleted-tasks)  |
 | `change-tracking-mode`                                  | Mode to use for event tracking.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | see [below](#change-tracking-mode) | see [below](#change-tracking-mode) | see [below](#change-tracking-mode) |
-| `indexes.token-store`                                   | Controls the index of the token store.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Boolean                            | true                               | false                              |
+| `indexes.token-store`                                   | Legacy setting; indexes are managed by the application-provided token store.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Boolean                            | true                               | false                              |
 
 
 ### Change Tracking Mode

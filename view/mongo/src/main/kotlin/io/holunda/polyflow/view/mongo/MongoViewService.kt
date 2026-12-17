@@ -14,10 +14,9 @@ import io.holunda.polyflow.view.query.data.*
 import io.holunda.polyflow.view.query.task.*
 import jakarta.annotation.PostConstruct
 import jakarta.annotation.PreDestroy
-import org.axonframework.common.configuration.EventProcessingConfiguration
+import org.axonframework.common.configuration.Configuration as AxonConfiguration
 import org.axonframework.messaging.core.Metadata
-import org.axonframework.messaging.eventhandling.EventProcessor
-import org.axonframework.messaging.eventhandling.TrackingEventProcessor
+import org.axonframework.messaging.eventhandling.processing.streaming.StreamingEventProcessor
 import org.axonframework.messaging.eventhandling.annotation.EventHandler
 import org.axonframework.messaging.core.annotation.Namespace
 import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
@@ -37,6 +36,7 @@ import java.time.Clock
 import java.time.Duration
 import java.util.*
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 
 /**
  * Configuration class for conditionally creating the MongoViewService.
@@ -59,7 +59,7 @@ class MongoViewServiceConfiguration {
     @Autowired(required = false)
     dataEntryChangeTracker: DataEntryChangeTracker?,
     queryUpdateEmitter: QueryUpdateEmitter,
-    configuration: EventProcessingConfiguration,
+    configuration: AxonConfiguration,
     clock: Clock
   ) = MongoViewService(
     properties,
@@ -91,7 +91,7 @@ class MongoViewService(
   @Autowired(required = false)
   private val dataEntryChangeTracker: DataEntryChangeTracker?,
   private val queryUpdateEmitter: QueryUpdateEmitter,
-  private val configuration: EventProcessingConfiguration,
+  private val configuration: AxonConfiguration,
   private val clock: Clock
 ) : ReactiveTaskApi, ReactiveDataEntryApi {
 
@@ -475,17 +475,18 @@ class MongoViewService(
    * Just kept as example. Not needed, will be called automatically, because of the global index stored in mongo DB.
    */
   @Suppress("UNUSED")
-  fun restore() =
-    this.configuration
-      .eventProcessorByProcessingGroup<EventProcessor>(PROCESSING_GROUP)
-      .ifPresent {
-        if (it is TrackingEventProcessor) {
-          logger.info { "VIEW-MONGO-002: Starting mongo view event replay." }
-          it.shutDown()
-          it.resetTokens()
-          it.start()
-        }
+  fun restore() {
+    configuration.getModuleConfiguration("EventProcessor[$PROCESSING_GROUP]")
+      .flatMap { it.getOptionalComponent(StreamingEventProcessor::class.java, PROCESSING_GROUP) }
+      .ifPresent { processor ->
+        logger.info { "VIEW-MONGO-002: Starting mongo view event replay." }
+        processor.shutdown()
+          .thenCompose { processor.resetTokens() }
+          .thenCompose { processor.start() }
+          .orTimeout(30, TimeUnit.SECONDS)
+          .join()
       }
+  }
 
   private inline fun ifChangeTrackingByEventHandler(block: () -> Mono<Void>): Mono<Void> =
     if (properties.changeTrackingMode == ChangeTrackingMode.EVENT_HANDLER) block() else Mono.empty()

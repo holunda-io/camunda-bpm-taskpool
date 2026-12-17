@@ -20,6 +20,9 @@ import io.holunda.polyflow.view.query.data.DataEntriesQueryResult
 import jakarta.transaction.Transactional
 import org.assertj.core.api.Assertions.assertThat
 import org.axonframework.messaging.eventhandling.GenericEventMessage
+import org.axonframework.messaging.core.unitofwork.UnitOfWorkFactory
+import org.axonframework.messaging.core.Metadata
+import org.axonframework.messaging.core.annotation.AnnotationMessageTypeResolver
 import org.axonframework.messaging.queryhandling.gateway.QueryGateway
 import org.axonframework.eventsourcing.eventstore.EventStore
 import io.holunda.polyflow.view.DataEntryQueryClient
@@ -67,6 +70,9 @@ internal class JpaPolyflowViewServiceDataEntryRevisionSupportITest {
   lateinit var eventStore: EventStore
 
   @Autowired
+  lateinit var unitOfWorkFactory: UnitOfWorkFactory
+
+  @Autowired
   lateinit var objectMapper: ObjectMapper
 
   @Autowired
@@ -89,8 +95,7 @@ internal class JpaPolyflowViewServiceDataEntryRevisionSupportITest {
 
     executorService = Executors.newFixedThreadPool(2)
 
-    eventStore.publish(
-      GenericEventMessage(
+    publishEvent(
         DataEntryCreatedEvent(
           entryType = "io.polyflow.test",
           entryId = id,
@@ -111,7 +116,6 @@ internal class JpaPolyflowViewServiceDataEntryRevisionSupportITest {
           )
         ),
         RevisionValue(revision = 1).toMetaData()
-      )
     )
 
     awaitProjectionRevision(1)
@@ -223,8 +227,7 @@ internal class JpaPolyflowViewServiceDataEntryRevisionSupportITest {
 
 
   fun send_event_update_with_revision(revision: Long) {
-    eventStore.publish(
-      GenericEventMessage(
+    publishEvent(
         DataEntryUpdatedEvent(
           entryType = "io.polyflow.test",
           entryId = id,
@@ -242,7 +245,12 @@ internal class JpaPolyflowViewServiceDataEntryRevisionSupportITest {
           )
         ),
         RevisionValue(revision = revision).toMetaData()
-      )
     )
   }
+  private fun publishEvent(payload: Any, metadata: Metadata) {
+    val message = GenericEventMessage(AnnotationMessageTypeResolver().resolveOrThrow(payload), payload,
+      metadata.mapValues { requireNotNull(it.value) })
+    unitOfWorkFactory.create().executeWithResult { context -> eventStore.publish(context, message) }.get(5, TimeUnit.SECONDS)
+  }
+
 }

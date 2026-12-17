@@ -2,12 +2,16 @@ package io.holunda.polyflow.taskpool.sender.gateway
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.holunda.polyflow.taskpool.sender.SenderProperties
+import org.axonframework.messaging.commandhandling.CommandMessage
+import org.axonframework.messaging.commandhandling.GenericCommandMessage
+import org.axonframework.messaging.commandhandling.GenericCommandResultMessage
 import org.axonframework.messaging.commandhandling.gateway.CommandGateway
-
-private val logger = KotlinLogging.logger {}
+import org.axonframework.messaging.core.Message
+import org.axonframework.messaging.core.annotation.AnnotationMessageTypeResolver
+import java.util.concurrent.CompletableFuture
 
 /**
- * Sends  a list commands via AXON command gateway one-by-one, only if the sender property is enabled.
+ * Sends commands sequentially through the Axon gateway when the sender is enabled.
  */
 class AxonCommandListGateway(
   private val commandGateway: CommandGateway,
@@ -16,32 +20,36 @@ class AxonCommandListGateway(
   private val commandErrorHandler: CommandErrorHandler
 ) : CommandListGateway {
 
+  private val logger = KotlinLogging.logger {}
+  private val messageTypeResolver = AnnotationMessageTypeResolver()
+
   /**
-   * Sends data to gateway. Ignores any errors, but logs.
+   * Waits for each outcome before dispatching the next command, continuing after command failures.
    */
   override fun sendToGateway(commands: List<Any>) {
-    if (commands.isNotEmpty()) {
-
-      val nextCommand = commands.first()
-      val remainingCommands = commands.subList(1, commands.size)
-
-      if (senderProperties.enabled) {
-        commandGateway.send<Any, Any?>(nextCommand) { commandMessage, commandResultMessage ->
-          if (commandResultMessage.isExceptional) {
-            commandErrorHandler.apply(commandMessage, commandResultMessage)
-          } else {
-            commandSuccessHandler.apply(commandMessage, commandResultMessage)
-          }
-          sendToGateway(remainingCommands)
-        }
-      } else {
-        logger.debug { "SENDER-001: Sending command over gateway disabled by property. Would have sent command $nextCommand" }
-        sendToGateway(remainingCommands)
-      }
+    if (!senderProperties.enabled) {
+      commands.forEach { logger.debug { "SENDER-001: Sending command over gateway disabled by property. Would have sent command $it" } }
+      return
+    }
+    if (commands.isEmpty()) return
+    // Keep an immediate first-dispatch failure visible to the caller, including a surrounding transaction.
+    commands.drop(1).fold(dispatch(commands.first())) { previous, command ->
+      previous.thenCompose { dispatch(command) }
     }
   }
 
+  private fun dispatch(command: Any): CompletableFuture<Unit> {
+    val message = when (command) {
+      is CommandMessage -> command
+      is Message -> GenericCommandMessage(command)
+      else -> GenericCommandMessage(messageTypeResolver.resolveOrThrow(command), command)
+    }
+    return commandGateway.send(message).resultMessage.handle { result, failure ->
+      if (failure != null) {
+        commandErrorHandler.apply(message, failure)
+      } else {
+        commandSuccessHandler.apply(message, GenericCommandResultMessage(result))
+      }
+    }
+  }
 }
-
-
-

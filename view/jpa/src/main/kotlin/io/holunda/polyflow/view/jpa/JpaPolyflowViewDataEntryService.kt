@@ -24,7 +24,7 @@ import io.holunda.polyflow.view.jpa.update.updateDataEntryQuery
 import io.holunda.polyflow.view.query.PageableSortableQuery
 import io.holunda.polyflow.view.query.data.*
 import org.axonframework.messaging.core.Metadata
-import org.axonframework.messaging.eventhandling.Timestamp
+import org.axonframework.messaging.eventhandling.annotation.Timestamp
 import org.axonframework.messaging.eventhandling.annotation.EventHandler
 import org.axonframework.messaging.core.annotation.Namespace
 import org.axonframework.messaging.queryhandling.QueryResponseMessage

@@ -23,10 +23,11 @@
       <artifactId>spring-boot-starter-data-mongodb-reactive</artifactId>
       <scope>provided</scope>
     </dependency>
-<!--    <dependency>-->
-<!--      <groupId>org.axonframework.extensions.mongo</groupId>-->
-<!--      <artifactId>axon-mongo</artifactId>-->
-<!--    </dependency>-->
+    <dependency>
+      <groupId>org.axonframework.extensions.spring</groupId>
+      <artifactId>axon-spring</artifactId>
+      <version>${axon-bom.version}</version>
+    </dependency>
     <dependency>
       <groupId>org.axonframework</groupId>
       <artifactId>axon-messaging</artifactId>
@@ -41,6 +42,11 @@
     </dependency>
 
     <!-- Testing -->
+    <dependency>
+      <groupId>org.mongodb</groupId>
+      <artifactId>mongodb-driver-sync</artifactId>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>

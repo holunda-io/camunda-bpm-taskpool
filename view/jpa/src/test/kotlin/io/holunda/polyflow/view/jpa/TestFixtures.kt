@@ -14,7 +14,7 @@ import io.holunda.polyflow.view.jpa.task.TaskEntity
 import io.holunda.polyflow.view.jpa.task.TaskRepository
 import io.holunda.polyflow.view.query.data.*
 import org.axonframework.messaging.core.Metadata
-import org.axonframework.messaging.eventhandling.Timestamp
+import org.axonframework.messaging.eventhandling.annotation.Timestamp
 import org.axonframework.messaging.queryhandling.QueryResponseMessage
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Propagation
@@ -88,3 +88,9 @@ class JpaPolyflowViewServiceTxFacade(private val implementation: JpaPolyflowView
 
   override fun on(event: DataEntryAnonymizedEvent, metaData: Metadata) = implementation.on(event = event, metaData = metaData)
 }
+
+/**
+ * Reads a required native message payload using the contract expected by a test.
+ */
+internal inline fun <reified T : Any> org.axonframework.messaging.core.Message.requiredPayload(): T =
+  requireNotNull(payloadAs(T::class.java))

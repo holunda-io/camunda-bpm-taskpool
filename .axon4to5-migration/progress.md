@@ -187,3 +187,55 @@ The initial recipe result above is historical. The missing upcaster API compile 
 - Final Maven test run: ./mvnw -o -pl integration/common/datapool-sender '-Dtest=*Test,*ITest' test: 12 passed, zero failures/errors/skips. Log: /tmp/polyflow-datapool-sender-native-all-tests.log.
 - Final module Detekt passed: /tmp/polyflow-datapool-sender-native-detekt.log. git diff --check passed.
 - ADR-018 and the Datapool Sender reference page document the API changes. These fixes remain uncommitted with prior migration work. No full-reactor success is claimed; stored events, tokens, disabled upcasters and sagas are untouched.
+
+## Native Taskpool sender callbacks (2026-12-16)
+
+- Migrated Taskpool Sender's AxonCommandListGateway to the same native future-composition contract verified for Datapool Sender. Command lists retain order, callbacks run before the next dispatch, failed command results permit subsequent commands, and immediate first-dispatch errors remain visible to callers.
+- Success callbacks now use non-generic CommandResultMessage, preserving response identity/payload/metadata. Error callbacks and LoggingTaskCommandErrorHandler accept Throwable. The existing sender enable flag and SENDER-001/002/003 codes remain intact.
+- Replaced obsolete callback/generic-result tests with native controlled result futures while retaining create/assign sequencing coverage and disabled-send assertions. Added continuation-after-failure, immediate-dispatch-error, empty-list and response metadata checks.
+- Added transaction tests covering both task commit phases, cleanup on thread reuse and rollback. Production transaction accumulation is unchanged.
+- Removed unused XStream serializer setup from configuration tests, migrated mocks to Mockito-Kotlin and added the test dependency. Restricted the properties-only Spring test application to property binding; full SenderConfiguration selection remains tested by ApplicationContextRunner.
+- Final Maven run: ./mvnw -o -pl integration/common/taskpool-sender '-Dtest=*Test,*ITest' test: 29 passed, zero failures/errors/skips. Log: /tmp/polyflow-taskpool-sender-native-tests.log.
+- Required module Detekt passed: /tmp/polyflow-taskpool-sender-native-detekt.log. git diff --check passed.
+- ADR-019 and the Taskpool Sender reference guide document callback API changes. These fixes remain uncommitted. No full-reactor success is claimed; stored events, tokens, disabled upcasters and sagas are untouched.
+
+## Collector property-test serializer cleanup (2026-12-16)
+
+- Removed the unused Framework 4 Serializer/XStreamSerializer test bean and imports from CamundaTaskpoolCollectorPropertiesExtendedTest. No replacement converter or legacy dependency was introduced; production collector configuration is unchanged.
+- Retained all three property scenarios and their assertions. Removed the duplicate Mockito mock import and used the existing Mockito-Kotlin helper for the enricher mock.
+- ./mvnw -o -pl integration/camunda-bpm/taskpool-collector test passed: 17 tests, zero failures/errors/skips, including all 3 affected property-context tests. Main and all test sources compile; runtime engine integration tests were not run by this unit-test command. Log: /tmp/polyflow-collector-native-test-wiring.log.
+- Required module Detekt passed: /tmp/polyflow-collector-native-detekt.log. git diff --check passed.
+- ADR-020 and the Framework 5 migration guide document the property-test setup. The change remains uncommitted with prior migration work. No full-reactor success is claimed.
+
+## Engine-support gateway smoke tests (2026-12-16)
+
+- Replaced removed DefaultCommandGateway.builder() calls in the autoconfiguration smoke test and its starter counterpart with explicitly typed CommandGateway mocks. These tests retain real engine-support/Camunda/Spring configuration and sender-presence assertions; command dispatch is tested in the sender modules.
+- Added @Autowired to both sender parameters in each test so Spring resolves the real configured beans. Added multiline KDoc for test application/gateway setup.
+- ./mvnw -o -pl integration/camunda-bpm/springboot-autoconfigure,integration/camunda-bpm/springboot-starter '-Dtest=*ITest' test passed: 2 integration tests total, zero failures/errors/skips. Both contexts start the actual Camunda engine against in-memory H2. Log: /tmp/polyflow-engine-support-native-smoke-tests.log.
+- Autoconfiguration module Detekt passed. The starter's standard target fails because src/main/kotlin does not exist; its production module contains resources only. A compile phase resolved the reactor-only autoconfiguration dependency, but does not address the missing source path.
+- Checked both changed test source directories directly with cached Detekt CLI 1.23.8 and the repository detekt.yml: passed, zero code smells. Log: /tmp/polyflow-engine-support-native-test-detekt.log. Temporary CLI dependency classpath setup is outside the repository in /tmp/polyflow-engine-support-detekt; no build configuration or source scaffolding was added to the repository.
+- git diff --check passed. ADR-021 and the Framework 5 migration guide document the setup. Changes remain uncommitted. No full-reactor success is claimed.
+
+## JPA view native timestamp and entity wiring (2026-12-17)
+
+- Fixed production and test-facade Timestamp imports to org.axonframework.messaging.eventhandling.annotation.Timestamp. Main Kotlin compilation and kapt now pass.
+- Removed the stale DeadLetterEntry import/entity-scan entry from production and integration-test configuration. Selected OSS 5.4.3 artifacts contain no such entity; the official 5.4 module catalog and DLQ migration guide identify the separate io.axoniq.framework DLQ module. Repository search found no DLQ bean, enqueue policy or enabling property. No distribution switch, queue implementation, Liquibase change or stored-data rewrite was introduced.
+- Retained token/projection entity scanning. Removed obsolete XStream/Serializer and unused saga-store wiring from the JPA test application; its in-memory EventStorageEngine is exposed through the native interface. Caller has confirmed there are no sagas.
+- Ported integration-test response/update payload reads to explicit native typed access and non-generic subscription messages, preserving assertions. Revision events now use explicit message types/metadata and native ProcessingContext publishing within a unit of work. All test sources compile, including database integration tests.
+- Added two actual annotated-handler dispatch regressions covering created/updated message timestamps, revision metadata and rejection of older events. The tests use native AnnotatedEventHandlingComponent resolution rather than calling handlers directly.
+- ./mvnw -o -pl view/jpa test passed: 27 unit tests, zero failures/errors/skips. Includes the 3 query-update helper tests that were previously checked only in isolation. Log: /tmp/polyflow-jpa-native-tests.log. Database/Testcontainers integration tests were compiled but not executed by this command.
+- Required module Detekt passed: /tmp/polyflow-jpa-native-detekt.log. git diff --check passed.
+- ADR-022, JPA reference documentation and service configuration documentation describe native entity scanning and the unsupported DLQ runtime in this OSS setup. Existing DEAD_LETTER_ENTRY table definitions/rows are preserved and do not imply an active queue. Existing DLQ replay/compatibility requires separate supported implementation work.
+- User created checkpoint commit 650823dd6 between earlier turns; these JPA fixes remain uncommitted alongside subsequent sender/test fixes. No full-reactor success is claimed.
+
+## Mongo view native processor and explicit token store (2026-12-17)
+
+- Identified the unavailable Framework 4 Mongo extension as a storage-boundary blocker. The official comparison lists native Mongo tokens only in licensed Axoniq 5.5+, outside selected OSS Framework 5.4.3. Caller chose to retain Mongo projections and require an application-provided durable TokenStore.
+- Removed obsolete Axon Mongo template/token-store factories and Serializer references. Added native axon-spring dependency for processor configuration; no synchronous Mongo driver was added to production dependencies. Existing container cleanup requires mongodb-driver-sync only in test scope.
+- Added the required named mongoViewTokenStore dependency and public TOKEN_STORE constant. Generic/default token stores do not implicitly supply this named dependency. Reject the known InMemoryTokenStore implementation; durability of custom/decorated application stores remains the application's responsibility.
+- Registered the explicit native pooled-streaming processor under the existing io.holunda.camunda.taskpool.view.mongo.service name and matching handler namespace. Bind exactly the supplied store. Ported replay to native module/named StreamingEventProcessor lookup and shutdown-reset-start future composition, failure propagation and a 30-second bound.
+- Updated Mongo test context to native Configuration and a named token-store mock. Removed obsolete XStream and unused legacy Axon MongoTemplate test injection. Kept all Mongo projection/change-tracking logic and container profiles intact.
+- Final ./mvnw -o -pl view/mongo test passed: 19 unit tests, zero failures/errors/skips. Includes 2 native processor/store-selection tests and 2 replay lifecycle tests; all integration test sources compile, but database/container integration tests were not run. Log: /tmp/polyflow-mongo-native-tests.log.
+- Required module Detekt passed: /tmp/polyflow-mongo-native-detekt.log. git diff --check and POM XML parsing passed.
+- ADR-023 and Mongo component/configuration documentation record the required bean, original processor identity, unchanged old token documents and deployment token-position/replay assessment. indexes.token-store remains bindable but the supplied store manages indexes. No stored token/event/projection data was migrated or deleted; no fallback store is silently created.
+- Changes remain uncommitted. No full-reactor success is claimed.

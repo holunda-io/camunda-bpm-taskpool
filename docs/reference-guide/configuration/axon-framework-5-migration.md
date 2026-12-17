@@ -143,3 +143,17 @@ dependencies and imports: Boot 4.2.0 manages Testcontainers 2, whose artifact
 names carry the `testcontainers-` prefix. The earlier Boot 4.2.0 attempt failed
 to load the Liquibase, JPA-view and Mongo-view POMs because they used the old
 artifact names. See the [Testcontainers 2.0 release notes](https://github.com/testcontainers/testcontainers-java/releases/tag/2.0.0).
+
+### Collector property-test configuration
+
+Collector property contexts do not require an event serializer bean. When migrating custom collector
+configuration tests to Framework 5, remove unused Framework 4 `Serializer`/`XStreamSerializer` test beans;
+no stand-in converter is needed for property binding or mocked sender injection. This does not replace
+runtime event-conversion configuration or establish compatibility with historic XML events.
+
+### Engine-support smoke tests
+
+`DefaultCommandGateway.builder()` is a Framework 4 API. Configuration smoke tests that only check sender
+bean availability can supply a `CommandGateway` mock. Keep native gateway configuration in applications
+that dispatch commands. When a Spring Boot JUnit test takes sender beans as method parameters, annotate
+those parameters with `@Autowired` so Spring resolves them.

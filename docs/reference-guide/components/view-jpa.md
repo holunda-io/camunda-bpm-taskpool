@@ -135,7 +135,7 @@ The JPA View uses several tables to store the results. These are:
 * `plf_view_task_and_data_entry_payload`: view for convenient taskWithDataEntry queries execution
 * `plf_view_data_entry_payload`: view for convenient data entry queries with correlations
 * `token_entry`: table for Axon processor tokens
-* `dead_letter_entry`: table for Axon event-processor dead letters
+* `dead_letter_entry`: retained baseline table; the selected open-source Framework 5 setup does not configure a DLQ
 
 Create these tables and views through the Polyflow Liquibase changelog. Add
 `polyflow-liquibase` to the application and include
@@ -155,3 +155,16 @@ Use the database-specific 4.7 Liquibase scripts through the normal master
 changelog rather than executing them manually. This preserves Liquibase checksums
 and applies identical migration semantics to H2, PostgreSQL, MariaDB, SQL Server,
 and Oracle.
+
+
+### Framework 5 handler and entity configuration
+
+Data-entry creation and update handlers use the native `eventhandling.annotation.Timestamp` annotation.
+The event-message timestamp continues to control the projection version and rejection of older events.
+`@EnablePolyflowJpaView` scans projection entities and Axon's `TokenEntry`.
+
+The former `DeadLetterEntry` scan is removed because it is absent from the selected open-source
+Framework 5.4.3 artifacts. The documented replacement belongs to the separate Axoniq DLQ module;
+see the [module catalog](https://docs.axoniq.io/axon-framework-reference/5.4/modules/).
+No DLQ is configured by this setup. Existing Liquibase table definitions and stored rows remain intact;
+a database table by itself does not provide queueing or replay behavior.
