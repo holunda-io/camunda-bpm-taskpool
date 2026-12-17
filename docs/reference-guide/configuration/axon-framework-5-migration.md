@@ -157,3 +157,12 @@ runtime event-conversion configuration or establish compatibility with historic 
 bean availability can supply a `CommandGateway` mock. Keep native gateway configuration in applications
 that dispatch commands. When a Spring Boot JUnit test takes sender beans as method parameters, annotate
 those parameters with `@Autowired` so Spring resolves them.
+
+Engine-client integration tests that start the real streaming handlers must also
+provide a `TokenStore`. A disposable test context can expose an
+`InMemoryTokenStore` through the native `TokenStore` interface. Configure an
+appropriate durable store in applications that need restart-safe processor positions;
+the test-only store does not configure production persistence.
+Import test infrastructure explicitly in the test that needs it. A token-store
+bean on a component-scanned test application can collide with stores supplied by
+other test contexts in the same package.

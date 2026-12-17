@@ -31,3 +31,18 @@ setup while retaining real context initialization.
 The property test no longer depends on removed serializer or metrics APIs.
 Production event conversion is unchanged. The existing default-application-name
 and explicitly configured application-name tests verify the context behavior.
+
+## Integration-test context follow-up (2026-12-17)
+
+The full `itest` reactor also starts the separate
+`CamundaEngineClientPropertiesTestApplication`. Keep its real component scan and
+provide a test-only `TokenStore` bean there as well. Without it, Framework 5
+refuses to start the engine-client streaming processor. Use an explicitly typed
+in-memory store for this disposable test context; production token-store
+configuration is unchanged. The existing application-name assertion remains.
+
+Keep this integration-test token store in an unannotated configuration class
+imported explicitly by `CamundaEngineClientPropertiesITest`. Declaring it on the
+component-scanned test application also exposes it to the extended property
+tests, which already supply their own `tokenStore`, causing a bean-definition
+override error. Run both property-test contexts together to verify isolation.

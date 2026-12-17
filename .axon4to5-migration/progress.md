@@ -239,3 +239,17 @@ The initial recipe result above is historical. The missing upcaster API compile 
 - Required module Detekt passed: /tmp/polyflow-mongo-native-detekt.log. git diff --check and POM XML parsing passed.
 - ADR-023 and Mongo component/configuration documentation record the required bean, original processor identity, unchanged old token documents and deployment token-position/replay assessment. indexes.token-store remains bindable but the supplied store manages indexes. No stored token/event/projection data was migrated or deleted; no fallback store is silently created.
 - Changes remain uncommitted. No full-reactor success is claimed.
+
+## Full integration-test attempt (2026-12-17)
+
+- Ran the requested ./mvnw integration-test failsafe:verify -Pitest -T4 -Dstyle.color=always. Build failed after 5m28s in engine-client and Liquibase. Log: /tmp/polyflow-full-integration-tests.log.
+- Engine-client property integration context lacked the native processor's mandatory tokenStore. Added an explicitly test-only InMemoryTokenStore to its existing component-scanned test application. Focused CamundaEngineClientPropertiesITest passed (one test); module Detekt passed. ADR-014 and the migration guide document the fixture requirement. Production token-store configuration is unchanged.
+- Liquibase H2 (3), MariaDB (2), PostgreSQL (2), and SQL Server (2) integration tests passed. Oracle core/view both failed before provisioning with ORA-12514: service xepdb1 not registered. A focused Oracle rerun reproduced both errors; no schema or container configuration was changed. Retry log: /tmp/polyflow-oracle-provisioning-itest.log.
+- Mongo integration suites passed all 40 tests (16 change-stream, 16 event-handler, 8 repository extension). Several downstream reactor modules were skipped after failures, including JPA; this is not full integration-test success.
+- Fixture fix and documentation remain uncommitted. git diff --check passed.
+
+## Engine-client test configuration isolation (2026-12-17)
+
+- Reproduced CI's BeanDefinitionOverrideException: component scanning discovered the integration-test application's tokenStore alongside the extended property's own tokenStore.
+- Moved the integration-only bean into an unannotated nested configuration imported explicitly by CamundaEngineClientPropertiesITest. Retained real component scanning and separate stores for both contexts; no bean overriding enabled.
+- ./mvnw -o -pl integration/camunda-bpm/engine-client '-Dtest=*Test,*ITest' test passed all 6 tests, including both property contexts. Module Detekt and git diff --check passed. Updated ADR-014 and migration documentation; changes remain uncommitted.
