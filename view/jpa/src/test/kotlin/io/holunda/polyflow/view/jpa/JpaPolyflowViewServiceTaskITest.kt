@@ -96,7 +96,8 @@ internal class JpaPolyflowViewServiceTaskITest {
         candidateUsers = setOf("kermit"),
         candidateGroups = setOf("muppets"),
         dueDate = Date.from(now)
-      ), metaData = Metadata.emptyInstance()
+      ), metaData = Metadata.emptyInstance(),
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewService.on(
@@ -112,7 +113,8 @@ internal class JpaPolyflowViewServiceTaskITest {
         candidateUsers = setOf("kermit"),
         candidateGroups = setOf("muppets"),
         assignee = "kermit"
-      ), metaData = Metadata.emptyInstance()
+      ), metaData = Metadata.emptyInstance(),
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewService.on(
@@ -127,7 +129,8 @@ internal class JpaPolyflowViewServiceTaskITest {
         createTime = Date.from(Instant.now()),
         candidateUsers = setOf("piggy"),
         candidateGroups = setOf("muppets")
-      ), metaData = Metadata.emptyInstance()
+      ), metaData = Metadata.emptyInstance(),
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewService.on(
@@ -143,7 +146,8 @@ internal class JpaPolyflowViewServiceTaskITest {
         assignee = "piggy",
         candidateUsers = setOf("piggy"),
         candidateGroups = setOf("muppets")
-      ), metaData = Metadata.emptyInstance()
+      ), metaData = Metadata.emptyInstance(),
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     // for testing: fun query(query: TaskWithDataEntriesForIdQuery)
@@ -161,7 +165,8 @@ internal class JpaPolyflowViewServiceTaskITest {
         candidateUsers = setOf("luffy"),
         candidateGroups = setOf("strawhats"),
         dueDate = Date.from(now.plus(1, ChronoUnit.DAYS))
-      ), metaData = Metadata.emptyInstance()
+      ), metaData = Metadata.emptyInstance(),
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewDataEntryService.on(
@@ -185,7 +190,8 @@ internal class JpaPolyflowViewServiceTaskITest {
         )
       ),
       metaData = RevisionValue(revision = 1).toMetaData(),
-      now
+      now,
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     // for testing: fun query(query: TasksWithDataEntriesForUserQuery)
@@ -207,7 +213,8 @@ internal class JpaPolyflowViewServiceTaskITest {
         candidateUsers = setOf("zoro"),
         candidateGroups = setOf("strawhats"),
         dueDate = Date.from(now.plus(5, ChronoUnit.DAYS))
-      ), metaData = Metadata.emptyInstance()
+      ), metaData = Metadata.emptyInstance(),
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewDataEntryService.on(
@@ -230,7 +237,8 @@ internal class JpaPolyflowViewServiceTaskITest {
         )
       ),
       metaData = RevisionValue(revision = 1).toMetaData(),
-      now
+      now,
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewService.on(
@@ -247,7 +255,8 @@ internal class JpaPolyflowViewServiceTaskITest {
         },
         businessKey = "business-4",
         dueDate = Date.from(now.plus(5, ChronoUnit.DAYS))
-      ), metaData = Metadata.emptyInstance()
+      ), metaData = Metadata.emptyInstance(),
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     // task with luffy assigned without correlations
@@ -263,7 +272,8 @@ internal class JpaPolyflowViewServiceTaskITest {
             businessKey = "business-5",
             createTime = Date.from(Instant.now()),
             dueDate = Date.from(now.plus(5, ChronoUnit.DAYS))
-        ), metaData = Metadata.emptyInstance()
+        ), metaData = Metadata.emptyInstance(),
+      queryUpdateEmitter = queryUpdateEmitter
     )
   }
 
@@ -557,7 +567,8 @@ internal class JpaPolyflowViewServiceTaskITest {
   @Test
   fun `query updates are sent`() {
     captureEmittedQueryUpdates()
-    assertThat(emittedQueryUpdates).hasSize(46)
+    // Four task changes emit ten query types each; two data changes emit four each.
+    assertThat(emittedQueryUpdates).hasSize(48)
 
     assertThat(emittedQueryUpdates.filter { it.queryType == TaskForIdQuery::class.java && it.asTask().id == id }).hasSize(2)
     assertThat(emittedQueryUpdates.filter { it.queryType == TaskForIdQuery::class.java && it.asTask().id == id2 }).hasSize(2)

@@ -49,8 +49,6 @@ private val logger = KotlinLogging.logger {}
 @SpringBootTest(
   classes = [TestApplication::class],
   properties = [
-    "axon-gateway.query.type=revision-aware",
-    "axon-gateway.query.revision-aware.default-query-timeout=10",
     "polyflow.view.jpa.data-entry-filters.exclude=secret"
   ]
 )
@@ -146,7 +144,7 @@ internal class JpaPolyflowViewServiceDataEntryRevisionSupportITest {
     val query = DataEntriesQuery(filters = filters)
     val revisionValue = RevisionValue(revision = 3)
 
-    val subscription = DataEntryQueryClient(queryGateway).query(query, RevisionQueryParameters(revisionValue.revision))
+    val subscription = DataEntryQueryClient(queryGateway, java.time.Duration.ofSeconds(10)).query(query, RevisionQueryParameters(revisionValue.revision))
 
     // subscription in one thread
     val queryResult = executorService.submit(Callable {
@@ -181,7 +179,7 @@ internal class JpaPolyflowViewServiceDataEntryRevisionSupportITest {
     val query = DataEntriesForUserQuery(user = user, filters = filters)
     val revisionValue = RevisionValue(revision = 3)
 
-    val subscription = DataEntryQueryClient(queryGateway).query(query, RevisionQueryParameters(revisionValue.revision))
+    val subscription = DataEntryQueryClient(queryGateway, java.time.Duration.ofSeconds(10)).query(query, RevisionQueryParameters(revisionValue.revision))
 
     // subscription in one thread
     val queryResult = executorService.submit(Callable {
@@ -207,7 +205,7 @@ internal class JpaPolyflowViewServiceDataEntryRevisionSupportITest {
     val query = DataEntriesForUserQuery(user = user, filters = filters)
     val revisionValue = RevisionValue(revision = 1)
 
-    val subscription = DataEntryQueryClient(queryGateway).query(query, RevisionQueryParameters(revisionValue.revision))
+    val subscription = DataEntryQueryClient(queryGateway, java.time.Duration.ofSeconds(10)).query(query, RevisionQueryParameters(revisionValue.revision))
 
     // subscription in one thread
     val queryResult = executorService.submit(Callable {

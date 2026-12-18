@@ -57,7 +57,8 @@ internal class JpaPolyflowViewServiceProcessInstanceITest {
         startActivityId = "start",
         startUserId = "kermit",
         sourceReference = source
-      )
+      ),
+      queryUpdateEmitter = org.mockito.kotlin.mock()
     )
 
   }
@@ -93,7 +94,8 @@ internal class JpaPolyflowViewServiceProcessInstanceITest {
       ProcessInstanceSuspendedEvent(
         processInstanceId = instanceId,
         sourceReference = source
-      )
+      ),
+      queryUpdateEmitter = org.mockito.kotlin.mock()
     )
 
     assertThat(
@@ -122,7 +124,8 @@ internal class JpaPolyflowViewServiceProcessInstanceITest {
       ProcessInstanceResumedEvent(
         processInstanceId = instanceId,
         sourceReference = source
-      )
+      ),
+      queryUpdateEmitter = org.mockito.kotlin.mock()
     )
 
     val runningAgain = jpaPolyflowViewService.query(
@@ -154,7 +157,8 @@ internal class JpaPolyflowViewServiceProcessInstanceITest {
         businessKey = "new-key",
         deleteReason = "deleted",
         endActivityId = "intermediate"
-      )
+      ),
+      queryUpdateEmitter = org.mockito.kotlin.mock()
     )
 
     assertThat(
@@ -189,7 +193,8 @@ internal class JpaPolyflowViewServiceProcessInstanceITest {
         sourceReference = source,
         businessKey = "new-key",
         endActivityId = "end"
-      )
+      ),
+      queryUpdateEmitter = org.mockito.kotlin.mock()
     )
 
     val result = jpaPolyflowViewService.query(

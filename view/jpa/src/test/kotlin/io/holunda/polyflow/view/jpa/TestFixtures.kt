@@ -13,6 +13,7 @@ import io.holunda.polyflow.view.jpa.process.SourceReferenceEmbeddable
 import io.holunda.polyflow.view.jpa.task.TaskEntity
 import io.holunda.polyflow.view.jpa.task.TaskRepository
 import io.holunda.polyflow.view.query.data.*
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
 import org.axonframework.messaging.core.Metadata
 import org.axonframework.messaging.eventhandling.annotation.Timestamp
 import org.axonframework.messaging.queryhandling.QueryResponseMessage
@@ -80,13 +81,13 @@ class JpaPolyflowViewServiceTxFacade(private val implementation: JpaPolyflowView
   override fun query(query: DataEntriesQuery, metaData: Metadata): QueryResponseMessage =
     implementation.query(query = query, metaData = metaData)
 
-  override fun on(event: DataEntryCreatedEvent, metaData: Metadata, @Timestamp eventTimestamp: Instant) = implementation.on(event = event, metaData = metaData, eventTimestamp)
+  override fun on(event: DataEntryCreatedEvent, metaData: Metadata, @Timestamp eventTimestamp: Instant, queryUpdateEmitter: QueryUpdateEmitter) = implementation.on(event = event, metaData = metaData, eventTimestamp, queryUpdateEmitter)
 
-  override fun on(event: DataEntryUpdatedEvent, metaData: Metadata, @Timestamp eventTimestamp: Instant) = implementation.on(event = event, metaData = metaData, eventTimestamp)
+  override fun on(event: DataEntryUpdatedEvent, metaData: Metadata, @Timestamp eventTimestamp: Instant, queryUpdateEmitter: QueryUpdateEmitter) = implementation.on(event = event, metaData = metaData, eventTimestamp, queryUpdateEmitter)
 
-  override fun on(event: DataEntryDeletedEvent, metaData: Metadata) = implementation.on(event = event, metaData = metaData)
+  override fun on(event: DataEntryDeletedEvent, metaData: Metadata, queryUpdateEmitter: QueryUpdateEmitter) = implementation.on(event = event, metaData = metaData, queryUpdateEmitter = queryUpdateEmitter)
 
-  override fun on(event: DataEntryAnonymizedEvent, metaData: Metadata) = implementation.on(event = event, metaData = metaData)
+  override fun on(event: DataEntryAnonymizedEvent, metaData: Metadata, queryUpdateEmitter: QueryUpdateEmitter) = implementation.on(event = event, metaData = metaData, queryUpdateEmitter = queryUpdateEmitter)
 }
 
 /**

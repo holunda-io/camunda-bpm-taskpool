@@ -27,7 +27,6 @@ private val logger = KotlinLogging.logger {}
 @Namespace(PROCESSING_GROUP)
 class JpaPolyflowViewProcessInstanceService(
   val processInstanceRepository: ProcessInstanceRepository,
-  val queryUpdateEmitter: QueryUpdateEmitter,
   val polyflowJpaViewProperties: PolyflowJpaViewProperties,
   val objectMapper: ObjectMapper,
 ) : ProcessInstanceApi {
@@ -53,13 +52,13 @@ class JpaPolyflowViewProcessInstanceService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: ProcessInstanceStartedEvent) {
+  fun on(event: ProcessInstanceStartedEvent, queryUpdateEmitter: QueryUpdateEmitter) {
     if (isDisabledByProperty()) return
 
     val entity = processInstanceRepository.save(
       event.toEntity(objectMapper)
     )
-    emitProcessInstanceUpdate(entity)
+    emitProcessInstanceUpdate(queryUpdateEmitter, entity)
   }
 
   /**
@@ -67,14 +66,14 @@ class JpaPolyflowViewProcessInstanceService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: ProcessInstanceCancelledEvent) {
+  fun on(event: ProcessInstanceCancelledEvent, queryUpdateEmitter: QueryUpdateEmitter) {
     if (isDisabledByProperty()) return
 
     processInstanceRepository.findById(event.processInstanceId).ifPresent {
       val entity = processInstanceRepository.save(
         it.cancelInstance(event, objectMapper)
       )
-      emitProcessInstanceUpdate(entity)
+      emitProcessInstanceUpdate(queryUpdateEmitter, entity)
     }
   }
 
@@ -83,14 +82,14 @@ class JpaPolyflowViewProcessInstanceService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: ProcessInstanceSuspendedEvent) {
+  fun on(event: ProcessInstanceSuspendedEvent, queryUpdateEmitter: QueryUpdateEmitter) {
     if (isDisabledByProperty()) return
 
     processInstanceRepository.findById(event.processInstanceId).ifPresent {
       val entity = processInstanceRepository.save(
         it.suspendInstance(event, objectMapper)
       )
-      emitProcessInstanceUpdate(entity)
+      emitProcessInstanceUpdate(queryUpdateEmitter, entity)
     }
   }
 
@@ -99,14 +98,14 @@ class JpaPolyflowViewProcessInstanceService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: ProcessInstanceResumedEvent) {
+  fun on(event: ProcessInstanceResumedEvent, queryUpdateEmitter: QueryUpdateEmitter) {
     if (isDisabledByProperty()) return
 
     processInstanceRepository.findById(event.processInstanceId).ifPresent {
       val entity = processInstanceRepository.save(
         it.resumeInstance(event, objectMapper)
       )
-      emitProcessInstanceUpdate(entity)
+      emitProcessInstanceUpdate(queryUpdateEmitter, entity)
     }
   }
 
@@ -115,18 +114,18 @@ class JpaPolyflowViewProcessInstanceService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: ProcessInstanceEndedEvent) {
+  fun on(event: ProcessInstanceEndedEvent, queryUpdateEmitter: QueryUpdateEmitter) {
     if (isDisabledByProperty()) return
 
     processInstanceRepository.findById(event.processInstanceId).ifPresent {
       val entity = processInstanceRepository.save(
         it.finishInstance(event, objectMapper)
       )
-      emitProcessInstanceUpdate(entity)
+      emitProcessInstanceUpdate(queryUpdateEmitter, entity)
     }
   }
 
-  private fun emitProcessInstanceUpdate(entity: ProcessInstanceEntity) {
+  private fun emitProcessInstanceUpdate(queryUpdateEmitter: QueryUpdateEmitter, entity: ProcessInstanceEntity) {
     queryUpdateEmitter.updateProcessInstanceQuery(entity.toProcessInstance(objectMapper))
   }
 

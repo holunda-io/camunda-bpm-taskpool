@@ -37,7 +37,7 @@ internal class NativeDataEntryTimestampTest {
     val repository: DataEntryRepository = mock()
     whenever(repository.findById(any())).thenReturn(Optional.empty())
     whenever(repository.save(any<DataEntryEntity>())).thenAnswer { it.arguments[0] }
-    val service = JpaPolyflowViewDataEntryService(repository, jacksonObjectMapper(), mock<QueryUpdateEmitter>(),
+    val service = JpaPolyflowViewDataEntryService(repository, jacksonObjectMapper(),
       PolyflowJpaViewProperties(payloadAttributeColumnLength = null))
     val configuration = MessagingConfigurer.create().build()
     configuration.start()

@@ -47,7 +47,8 @@ internal class JpaPolyflowViewServiceProcessDefinitionITest {
         formKey = "start-form",
         startableFromTasklist = true,
         candidateStarterGroups = setOf("muppets")
-      )
+      ),
+      queryUpdateEmitter = org.mockito.kotlin.mock()
     )
 
   }

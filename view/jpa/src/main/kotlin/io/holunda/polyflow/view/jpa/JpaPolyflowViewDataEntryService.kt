@@ -45,7 +45,6 @@ private val logger = KotlinLogging.logger {}
 class JpaPolyflowViewDataEntryService(
   val dataEntryRepository: DataEntryRepository,
   val objectMapper: ObjectMapper,
-  val queryUpdateEmitter: QueryUpdateEmitter,
   val polyflowJpaViewProperties: PolyflowJpaViewProperties
 ) : DataEntryApi, DataEntryEventHandler {
 
@@ -107,7 +106,7 @@ class JpaPolyflowViewDataEntryService(
 
   @Suppress("unused")
   @EventHandler
-  override fun on(event: DataEntryCreatedEvent, metaData: Metadata, @Timestamp eventTimestamp: Instant) {
+  override fun on(event: DataEntryCreatedEvent, metaData: Metadata, @Timestamp eventTimestamp: Instant, queryUpdateEmitter: QueryUpdateEmitter) {
     if (isDisabledByProperty()) return
 
     val savedEntity = dataEntryRepository.findByIdOrNull(DataEntryId(entryType = event.entryType, entryId = event.entryId))
@@ -130,12 +129,12 @@ class JpaPolyflowViewDataEntryService(
     } else {
       savedEntity
     }
-    emitDataEntryUpdate(entity)
+    emitDataEntryUpdate(queryUpdateEmitter, entity)
   }
 
   @Suppress("unused")
   @EventHandler
-  override fun on(event: DataEntryUpdatedEvent, metaData: Metadata, @Timestamp eventTimestamp: Instant) {
+  override fun on(event: DataEntryUpdatedEvent, metaData: Metadata, @Timestamp eventTimestamp: Instant, queryUpdateEmitter: QueryUpdateEmitter) {
     if (isDisabledByProperty()) return
 
     val savedEntity = dataEntryRepository.findByIdOrNull(DataEntryId(entryType = event.entryType, entryId = event.entryId))
@@ -159,12 +158,12 @@ class JpaPolyflowViewDataEntryService(
     } else {
       savedEntity
     }
-    emitDataEntryUpdate(entity)
+    emitDataEntryUpdate(queryUpdateEmitter, entity)
   }
 
   @Suppress("unused")
   @EventHandler
-  override fun on(event: DataEntryDeletedEvent, metaData: Metadata) {
+  override fun on(event: DataEntryDeletedEvent, metaData: Metadata, queryUpdateEmitter: QueryUpdateEmitter) {
     if (isDisabledByProperty()) return
 
     val identity = DataEntryId(entryType = event.entryType, entryId = event.entryId)
@@ -179,7 +178,7 @@ class JpaPolyflowViewDataEntryService(
 
   @Suppress("unused")
   @EventHandler
-  override fun on(event: DataEntryAnonymizedEvent, metaData: Metadata) {
+  override fun on(event: DataEntryAnonymizedEvent, metaData: Metadata, queryUpdateEmitter: QueryUpdateEmitter) {
     if (isDisabledByProperty()) return
 
     val savedEntity = dataEntryRepository.findByIdOrNull(DataEntryId(entryType = event.entryType, entryId = event.entryId))
@@ -192,7 +191,7 @@ class JpaPolyflowViewDataEntryService(
       ).apply {
         logger.debug { "JPA-VIEW-45: Business data entry anonymized $event" }
       }
-      emitDataEntryUpdate(entity)
+      emitDataEntryUpdate(queryUpdateEmitter, entity)
     }
   }
 
@@ -220,7 +219,7 @@ class JpaPolyflowViewDataEntryService(
   private fun getMaxRevision(elementRevisions: List<Long>): RevisionValue =
     elementRevisions.maxByOrNull { it }?.let { RevisionValue(it) } ?: RevisionValue.NO_REVISION
 
-  private fun emitDataEntryUpdate(entity: DataEntryEntity) {
+  private fun emitDataEntryUpdate(queryUpdateEmitter: QueryUpdateEmitter, entity: DataEntryEntity) {
     queryUpdateEmitter.updateDataEntryQuery(entity.toDataEntry(objectMapper), RevisionValue(entity.revision))
   }
 

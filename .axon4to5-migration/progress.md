@@ -253,3 +253,18 @@ The initial recipe result above is historical. The missing upcaster API compile 
 - Reproduced CI's BeanDefinitionOverrideException: component scanning discovered the integration-test application's tokenStore alongside the extended property's own tokenStore.
 - Moved the integration-only bean into an unannotated nested configuration imported explicitly by CamundaEngineClientPropertiesITest. Retained real component scanning and separate stores for both contexts; no bean overriding enabled.
 - ./mvnw -o -pl integration/camunda-bpm/engine-client '-Dtest=*Test,*ITest' test passed all 6 tests, including both property contexts. Module Detekt and git diff --check passed. Updated ADR-014 and migration documentation; changes remain uncommitted.
+
+## JPA token mask baseline (2026-12-18)
+
+- Reproduced TaskRepositoryITest startup failure: Hibernate requires mask in token_entry. Added non-null integer MASK to the five fresh-install event-processing baselines, preserving shared core/view changeset identity. No defaults, existing-row updates or token resets.
+- Added column checks to shared core/view provisioning tests. Explicit Failsafe verification passed all 9 tests on H2, MariaDB, PostgreSQL and SQL Server. Oracle was not rerun due to its previously reproduced service-registration failure. Log: /tmp/polyflow-token-mask-provisioning-verified.log.
+- Updated Liquibase artifact installed locally; TaskRepositoryITest passed all 25 tests with Hibernate validation enabled. Log: /tmp/polyflow-jpa-task-repository-mask-itest.log. Detekt passed for the Liquibase module; git diff --check passed.
+- Initial provisioning assertion used an uppercase table name that MariaDB rejected; corrected to the existing lowercase table name. One verification attempt hit Kotlin daemon EOFException; retry passed.
+- ADR-024 and migration documentation explain fresh-install scope and existing baseline checksum implications. Existing databases still need explicit mask population and serialized-token compatibility assessment; no stored data was migrated. Changes remain uncommitted.
+
+## JPA contextual query emitters (2026-12-18)
+
+- Caller approved resolving event-processor recipe B4. Removed constructor-injected QueryUpdateEmitter from all four JPA projection services; event handlers receive the native contextual emitter and pass it through update helpers. Updated the JPA-local DataEntryEventHandler contract, transactional facade and direct tests.
+- Added runtime axon-spring-boot-starter in test scope: starter-test does not transitively provide runtime auto-configuration. No custom global emitter or gateway factory was retained. Revision test uses native client timeout instead of removed axon-gateway properties. Corrected stale task test update count: four task changes times ten query types plus two data changes times four query types equals 48.
+- Unit tests passed all 27 tests, including native timestamp/emitter parameter resolution. Final integration-test failsafe:verify with service suites and TaskRepositoryITest passed all 70 tests, including all 3 revision-support tests. Log: /tmp/polyflow-jpa-context-emitter-final-itests.log. Final module Detekt passed; git diff --check passed. No full-reactor success is claimed.
+- ADR-025 and migration guide document contextual emitters and test runtime wiring. No storage/schema changes in this step. Changes remain uncommitted.

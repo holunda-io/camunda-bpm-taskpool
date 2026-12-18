@@ -35,7 +35,6 @@ private val logger = KotlinLogging.logger {}
 @Namespace(PROCESSING_GROUP)
 class JpaPolyflowViewProcessDefinitionService(
   val processDefinitionRepository: ProcessDefinitionRepository,
-  val queryUpdateEmitter: QueryUpdateEmitter,
   val polyflowJpaViewProperties: PolyflowJpaViewProperties,
   val objectMapper: ObjectMapper,
 ) : ProcessDefinitionApi {
@@ -58,41 +57,41 @@ class JpaPolyflowViewProcessDefinitionService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: ProcessDefinitionRegisteredEvent) {
+  fun on(event: ProcessDefinitionRegisteredEvent, queryUpdateEmitter: QueryUpdateEmitter) {
     if (isDisabledByProperty()) return
 
     val entity = processDefinitionRepository.save(
       event.toEntity(objectMapper)
     )
-    emitProcessDefinitionUpdate(entity)
+    emitProcessDefinitionUpdate(queryUpdateEmitter, entity)
   }
 
   /**
    * Stores the suspended lifecycle state.
    */
   @EventHandler
-  fun on(event: ProcessDefinitionSuspendedEvent) = setState(event.processDefinitionId, ProcessDefinitionState.SUSPENDED)
+  fun on(event: ProcessDefinitionSuspendedEvent, queryUpdateEmitter: QueryUpdateEmitter) = setState(event.processDefinitionId, ProcessDefinitionState.SUSPENDED, queryUpdateEmitter)
 
   /**
    * Stores the active lifecycle state.
    */
   @EventHandler
-  fun on(event: ProcessDefinitionActivatedEvent) = setState(event.processDefinitionId, ProcessDefinitionState.ACTIVE)
+  fun on(event: ProcessDefinitionActivatedEvent, queryUpdateEmitter: QueryUpdateEmitter) = setState(event.processDefinitionId, ProcessDefinitionState.ACTIVE, queryUpdateEmitter)
 
   /**
    * Deletes the unregistered definition projection.
    */
   @EventHandler
-  fun on(event: ProcessDefinitionUnregisteredEvent) { processDefinitionRepository.deleteById(event.processDefinitionId) }
+  fun on(event: ProcessDefinitionUnregisteredEvent, queryUpdateEmitter: QueryUpdateEmitter) { processDefinitionRepository.deleteById(event.processDefinitionId) }
 
-  private fun setState(id: String, state: ProcessDefinitionState) {
+  private fun setState(id: String, state: ProcessDefinitionState, queryUpdateEmitter: QueryUpdateEmitter) {
     processDefinitionRepository.findById(id).ifPresent { entity ->
       entity.state = state
-      emitProcessDefinitionUpdate(processDefinitionRepository.save(entity))
+      emitProcessDefinitionUpdate(queryUpdateEmitter, processDefinitionRepository.save(entity))
     }
   }
 
-  private fun emitProcessDefinitionUpdate(entity: ProcessDefinitionEntity) {
+  private fun emitProcessDefinitionUpdate(queryUpdateEmitter: QueryUpdateEmitter, entity: ProcessDefinitionEntity) {
     queryUpdateEmitter.updateProcessDefinitionQuery(entity.toProcessDefinition(objectMapper))
   }
 

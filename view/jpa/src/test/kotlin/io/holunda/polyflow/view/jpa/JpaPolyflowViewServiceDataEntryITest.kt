@@ -103,7 +103,8 @@ internal class JpaPolyflowViewServiceDataEntryITest {
         )
       ),
       metaData = RevisionValue(revision = 1).toMetaData(),
-      now
+      now,
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewService.on(
@@ -127,7 +128,8 @@ internal class JpaPolyflowViewServiceDataEntryITest {
         )
       ),
       metaData = RevisionValue(revision = 2).toMetaData(),
-      now.plusSeconds(1)
+      now.plusSeconds(1),
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewService.on(
@@ -150,7 +152,8 @@ internal class JpaPolyflowViewServiceDataEntryITest {
         )
       ),
       metaData = RevisionValue(revision = 3).toMetaData(),
-      now.plusSeconds(2)
+      now.plusSeconds(2),
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewService.on(
@@ -174,7 +177,8 @@ internal class JpaPolyflowViewServiceDataEntryITest {
         )
       ),
       metaData = Metadata.emptyInstance(),
-      now
+      now,
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewService.on(
@@ -198,7 +202,8 @@ internal class JpaPolyflowViewServiceDataEntryITest {
         )
       ),
       metaData = Metadata.emptyInstance(),
-      now
+      now,
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewService.on(
@@ -212,7 +217,8 @@ internal class JpaPolyflowViewServiceDataEntryITest {
         ),
         state = ProcessingType.DELETED.of("Create error")
       ),
-      metaData = Metadata.emptyInstance()
+      metaData = Metadata.emptyInstance(),
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewService.on(
@@ -237,7 +243,8 @@ internal class JpaPolyflowViewServiceDataEntryITest {
         correlations = Variables.createVariables().addCorrelation("io.polyflow.test", id2)
       ),
       metaData = Metadata.emptyInstance(),
-      now
+      now,
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewService.on(
@@ -262,7 +269,8 @@ internal class JpaPolyflowViewServiceDataEntryITest {
         correlations = Variables.createVariables().addCorrelation("io.polyflow.test", id2)
       ),
       metaData = Metadata.emptyInstance(),
-      now.minusSeconds(1)
+      now.minusSeconds(1),
+      queryUpdateEmitter = queryUpdateEmitter
     )
   }
 
@@ -324,7 +332,8 @@ internal class JpaPolyflowViewServiceDataEntryITest {
         ),
         state = ProcessingType.DELETED.of("Create error")
       ),
-      metaData = Metadata.emptyInstance()
+      metaData = Metadata.emptyInstance(),
+      queryUpdateEmitter = queryUpdateEmitter
     )
   }
 
@@ -411,7 +420,8 @@ internal class JpaPolyflowViewServiceDataEntryITest {
           logNotes = "Created the entry"
         ),
       ),
-      metaData = Metadata.emptyInstance()
+      metaData = Metadata.emptyInstance(),
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     val result = jpaPolyflowViewService.query(

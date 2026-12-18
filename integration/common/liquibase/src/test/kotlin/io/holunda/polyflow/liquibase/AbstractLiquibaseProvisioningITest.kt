@@ -42,6 +42,7 @@ abstract class AbstractCoreLiquibaseProvisioningITest(
   @Test
   fun `provisions the core schema through Liquibase`() = fixture.withApplication(databaseName, "core") { jdbcTemplate ->
     assertThat(jdbcTemplate.queryForObject("select count(*) from domain_event_entry", Int::class.java)).isZero()
+    assertThat(jdbcTemplate.queryForObject("select count(MASK) from token_entry", Int::class.java)).isZero()
     assertThat(jdbcTemplate.queryForObject("select count(*) from DATABASECHANGELOG where ID = 'core-baseline-4.6'", Int::class.java))
       .isEqualTo(1)
     assertThat(jdbcTemplate.queryForObject("select count(*) from DATABASECHANGELOG where TAG = ?", Int::class.java, expectedReleaseTag))
@@ -58,7 +59,7 @@ abstract class AbstractViewLiquibaseProvisioningITest(
   fun `provisions the view schema through Liquibase`() = fixture.withApplication(databaseName, "view") { jdbcTemplate ->
     assertThat(jdbcTemplate.queryForObject("select count(*) from plf_task", Int::class.java)).isZero()
     assertThat(jdbcTemplate.queryForObject("select count(*) from plf_view_data_entry_payload", Int::class.java)).isZero()
-    assertThat(jdbcTemplate.queryForObject("select count(*) from token_entry", Int::class.java)).isZero()
+    assertThat(jdbcTemplate.queryForObject("select count(MASK) from token_entry", Int::class.java)).isZero()
     assertThat(jdbcTemplate.queryForObject("select count(*) from dead_letter_entry", Int::class.java)).isZero()
     assertThat(jdbcTemplate.queryForObject("select count(*) from DATABASECHANGELOG where ID = 'event-baseline-4.6'", Int::class.java))
       .isEqualTo(1)

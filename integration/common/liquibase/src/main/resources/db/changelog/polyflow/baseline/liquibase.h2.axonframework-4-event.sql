@@ -31,6 +31,7 @@ create table if not exists TOKEN_ENTRY
 (
   PROCESSOR_NAME varchar(255) not null,
   SEGMENT        integer      not null,
+  MASK           integer not null,
   OWNER          varchar(255),
   timestamp      varchar(255) not null,
   TOKEN          bytea,

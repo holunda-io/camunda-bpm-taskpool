@@ -79,7 +79,8 @@ internal class JpaPolyflowViewServiceDataEntryCorrelationITest {
         )
       ),
       metaData = Metadata.emptyInstance(),
-      eventTimestamp = now
+      eventTimestamp = now,
+      queryUpdateEmitter = org.mockito.kotlin.mock()
     )
 
 
@@ -105,7 +106,8 @@ internal class JpaPolyflowViewServiceDataEntryCorrelationITest {
         correlations = Variables.createVariables().addCorrelation("io.polyflow.test", id1)
       ),
       metaData = Metadata.emptyInstance(),
-      eventTimestamp = now
+      eventTimestamp = now,
+      queryUpdateEmitter = org.mockito.kotlin.mock()
     )
   }
 

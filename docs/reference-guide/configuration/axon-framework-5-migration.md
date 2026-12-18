@@ -166,3 +166,31 @@ the test-only store does not configure production persistence.
 Import test infrastructure explicitly in the test that needs it. A token-store
 bean on a component-scanned test application can collide with stores supplied by
 other test contexts in the same package.
+
+### JPA token schema
+
+Framework 5 requires a non-null integer `MASK` column in `TOKEN_ENTRY`. The
+fresh-install Liquibase event-processing baselines provision it for both core
+and view deployments. Keep Hibernate schema validation enabled; a missing `mask`
+column is a schema mismatch, even when reported by a repository test.
+
+These baselines do not upgrade existing databases. Previously applied baseline
+checksums also change. Plan schema migration and checksum handling explicitly;
+do not simply clear checksums or reset token rows. Existing masks must reflect
+each processor's complete segment layout, and serialized token class names
+also need compatibility assessment. See the
+[Framework 5 token-store migration guide](https://docs.axoniq.io/axon-framework-reference/5.4/migration/paths/token-store/).
+
+### JPA handler query updates
+
+JPA event handlers receive `QueryUpdateEmitter` as a method parameter in Framework
+5. Remove constructor injection of the emitter; native dispatch supplies an
+emitter bound to the current processing context. Applications must not register
+a singleton replacement merely to satisfy the old constructors. Direct callers
+of the JPA handlers or `DataEntryEventHandler` must pass an emitter explicitly.
+
+Tests that boot real gateways and processors need the runtime
+`axon-spring-boot-starter` in test scope alongside the test starter. The test
+starter supplies test utilities, not runtime auto-configuration. Configure the
+revision client timeout through `DataEntryQueryClient`; removed
+`axon-gateway.*` properties no longer configure it.

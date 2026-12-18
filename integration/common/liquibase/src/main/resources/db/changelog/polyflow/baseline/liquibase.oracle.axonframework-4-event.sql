@@ -2,6 +2,7 @@ create table TOKEN_ENTRY
 (
   PROCESSOR_NAME varchar2(255) not null,
   SEGMENT        number(10)         not null,
+  MASK           number(10) not null,
   OWNER          varchar2(255),
   timestamp      varchar2(255) not null,
   TOKEN          blob,
