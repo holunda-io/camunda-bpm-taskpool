@@ -6,6 +6,10 @@ remains at the version selected in the parent POM, currently 3.5.16. OpenRewrite
 has already run. Manual migration and verification are tracked in
 `.axon4to5-migration/progress.md`; the complete build must pass before deployment.
 
+For deferred capabilities, exclusions and deployment questions, see
+[Exclusions and open questions](axon-framework-5-open-items.md). In particular,
+historic-event compatibility and existing-token cutover remain unresolved.
+
 ## Event identities and versions
 
 Events retain their fully qualified class names, JSON payloads and revision values.
@@ -77,9 +81,11 @@ event and tracking-token data. This migration does not introduce DCB or migrate
 stored data. No saga or workflow configuration is needed.
 
 Repository wiring, snapshot policies, event converters, upcasters and processor
-configuration must be migrated to the Axon Framework 5 APIs; copying the old Axon
-Framework 4 bean definitions is insufficient. Consult the progress file for
-remaining work and validation status before upgrading a consuming application.
+configuration use Framework 5 APIs where adapted; copying old Framework 4 bean
+definitions is insufficient. Native repository, gateway and projection wiring
+has focused verification, while upcasters remain disabled. Consult the
+[open-items inventory](axon-framework-5-open-items.md) and consolidated progress
+file before upgrading a consuming application.
 
 ## Open-source upcaster compatibility blocker
 
@@ -136,13 +142,23 @@ behaviors. No such adapter or stored-data rewrite is introduced by this change.
 
 Commenting out upcasters removes their unresolved APIs from compilation; it
 does not establish historic-event replay compatibility or complete the aggregate
-migration. Other Framework 5 APIs still require adaptation.
+migration. It does not establish readiness to upgrade existing stores.
 
-A separate upgrade to Spring Boot 4.2.0 requires migrating Testcontainers
+## Deferred Spring Boot upgrade
+
+Spring Boot 4 remains separate work. Select a compatible Camunda engine/starter
+and Boot version before changing the parent BOM; the earlier 4.2.0 selection
+was not an agreed supported runtime combination. Jackson integration, modular
+Boot configuration/test imports and downstream library compatibility need
+assessment alongside the dependency changes.
+
+The earlier attempt at Spring Boot 4.2.0 also requires migrating Testcontainers
 dependencies and imports: Boot 4.2.0 manages Testcontainers 2, whose artifact
 names carry the `testcontainers-` prefix. The earlier Boot 4.2.0 attempt failed
 to load the Liquibase, JPA-view and Mongo-view POMs because they used the old
 artifact names. See the [Testcontainers 2.0 release notes](https://github.com/testcontainers/testcontainers-java/releases/tag/2.0.0).
+
+## Test configuration follow-ups
 
 ### Collector property-test configuration
 
@@ -167,7 +183,7 @@ Import test infrastructure explicitly in the test that needs it. A token-store
 bean on a component-scanned test application can collide with stores supplied by
 other test contexts in the same package.
 
-### JPA token schema
+## JPA token schema
 
 Framework 5 requires a non-null integer `MASK` column in `TOKEN_ENTRY`. The
 fresh-install Liquibase event-processing baselines provision it for both core
@@ -181,7 +197,7 @@ each processor's complete segment layout, and serialized token class names
 also need compatibility assessment. See the
 [Framework 5 token-store migration guide](https://docs.axoniq.io/axon-framework-reference/5.4/migration/paths/token-store/).
 
-### JPA handler query updates
+## JPA handler query updates
 
 JPA event handlers receive `QueryUpdateEmitter` as a method parameter in Framework
 5. Remove constructor injection of the emitter; native dispatch supplies an
