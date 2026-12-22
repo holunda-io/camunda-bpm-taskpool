@@ -36,7 +36,7 @@ class TaskPoolMongoViewConfiguration {
    */
   companion object {
     /**
-     * Required application-provided token store for the Mongo projection processor.
+     * Token store for the Mongo processor; defaults to JPA and can be overridden by name.
      */
     const val TOKEN_STORE = "mongoViewTokenStore"
 
@@ -62,7 +62,7 @@ class TaskPoolMongoViewConfiguration {
   fun clock(): Clock = Clock.systemUTC()
 
   /**
-   * Registers the Mongo projection processor using an explicitly supplied durable token store.
+   * Registers the Mongo projection processor using the selected named durable token store.
    */
   @Bean
   fun mongoViewEventProcessor(@Qualifier(TOKEN_STORE) tokenStore: TokenStore): EventProcessorDefinition {

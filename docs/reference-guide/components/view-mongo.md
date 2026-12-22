@@ -48,9 +48,11 @@ public class MyViewConfiguration {
 }
 ```
 
-For Framework 5, also provide a durable `TokenStore` bean named `mongoViewTokenStore`; the view no longer
-creates a token store from the Framework 4 Mongo extension. See [processor token configuration](../configuration/view-mongo.md#framework-5-processor-tokens)
-for the required bean and token-position/replay considerations.
+For Framework 5, Spring Boot auto-configuration defaults to JPA-backed processor
+tokens. Configure JPA infrastructure and a token schema, or override
+`mongoViewTokenStore` with a durable application-provided implementation. See
+[processor token configuration](../configuration/view-mongo.md#framework-5-processor-tokens)
+for dependencies, overrides and existing-token cutover considerations.
 
 In addition, configure a Mongo connection to a database named `tasks-payload` in `application.properties` or
 `application.yaml`:

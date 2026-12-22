@@ -1,5 +1,6 @@
 package io.holunda.polyflow.liquibase
 
+import io.holunda.polyflow.liquibase.migration.TokenStorePreflight
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.getBean
@@ -42,7 +43,7 @@ abstract class AbstractCoreLiquibaseProvisioningITest(
   @Test
   fun `provisions the core schema through Liquibase`() = fixture.withApplication(databaseName, "core") { jdbcTemplate ->
     assertThat(jdbcTemplate.queryForObject("select count(*) from domain_event_entry", Int::class.java)).isZero()
-    assertThat(jdbcTemplate.queryForObject("select count(MASK) from token_entry", Int::class.java)).isZero()
+    assertTokenSchema(jdbcTemplate)
     assertThat(jdbcTemplate.queryForObject("select count(*) from DATABASECHANGELOG where ID = 'core-baseline-4.6'", Int::class.java))
       .isEqualTo(1)
     assertThat(jdbcTemplate.queryForObject("select count(*) from DATABASECHANGELOG where TAG = ?", Int::class.java, expectedReleaseTag))
@@ -59,7 +60,7 @@ abstract class AbstractViewLiquibaseProvisioningITest(
   fun `provisions the view schema through Liquibase`() = fixture.withApplication(databaseName, "view") { jdbcTemplate ->
     assertThat(jdbcTemplate.queryForObject("select count(*) from plf_task", Int::class.java)).isZero()
     assertThat(jdbcTemplate.queryForObject("select count(*) from plf_view_data_entry_payload", Int::class.java)).isZero()
-    assertThat(jdbcTemplate.queryForObject("select count(MASK) from token_entry", Int::class.java)).isZero()
+    assertTokenSchema(jdbcTemplate)
     assertThat(jdbcTemplate.queryForObject("select count(*) from dead_letter_entry", Int::class.java)).isZero()
     assertThat(jdbcTemplate.queryForObject("select count(*) from DATABASECHANGELOG where ID = 'event-baseline-4.6'", Int::class.java))
       .isEqualTo(1)
@@ -68,5 +69,14 @@ abstract class AbstractViewLiquibaseProvisioningITest(
     assertThat(jdbcTemplate.queryForObject("select count(*) from DATABASECHANGELOG where TAG = ?", Int::class.java, expectedReleaseTag))
       .describedAs("Checked expected release version '%s' against database tags; they do not match. Make sure to update the database version for this release.", expectedReleaseTag)
       .isGreaterThanOrEqualTo(1)
+  }
+}
+
+private fun assertTokenSchema(jdbcTemplate: JdbcTemplate) {
+  requireNotNull(jdbcTemplate.dataSource).connection.use { connection ->
+    val inspection = TokenStorePreflight.inspect(connection)
+    assertThat(inspection.tablePresent).isTrue()
+    assertThat(inspection.maskColumnPresent).isTrue()
+    assertThat(inspection.entries).isEmpty()
   }
 }

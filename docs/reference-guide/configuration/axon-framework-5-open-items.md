@@ -1,6 +1,6 @@
 # Axon Framework 5: exclusions and open questions
 
-Status consolidated on **2026-12-21** from work recorded through 2026-12-18. This records the agreed migration boundary and the
+Status updated on **2026-12-22**. This records the agreed migration boundary and the
 remaining work; it does not establish production upgrade readiness. See the
 [migration guide](axon-framework-5-migration.md) for implemented API changes.
 
@@ -9,19 +9,19 @@ remaining work; it does not establish production upgrade readiness. See the
 | Item | Current limitation or decision |
 | --- | --- |
 | Historic events | Upcasters and their tests are disabled. Historic-event transformations and replay compatibility are not established. |
-| Mongo tokens | Application must supply durable `mongoViewTokenStore`; backend choice and old-token cutover remain open. |
+| Mongo tokens | Overridable JPA default is implemented and tested; old-token cutover remains open. |
 | Existing JPA tokens | Fresh schema has MASK; upgrading existing rows, token serialization and Liquibase checksums remains open. |
 | Snapshots | Default storage is in memory; durable storage and legacy snapshot compatibility are unverified. |
 | DLQ | No active implementation or replay support is configured; existing tables are retained. |
 | First-event-only repository | Reads the full source; old read optimization, snapshots and strict deletion are unsupported for this option. |
 | Separate scope | Boot 4, licensed modules, DCB/workflow redesign and automatic data migration are deferred or excluded. No sagas exist to migrate. |
-| Verification | Oracle provisioning and a green complete reactor run remain outstanding. |
+| Verification | Oracle provisioning and the final full reactor pass; production token cutover and historic replay remain unverified. |
 
 ## Agreed scope exclusions
 
 | Topic | Decision for this migration |
 | --- | --- |
-| Distribution | Keep open-source Axon Framework 5.4.3. Do not add licensed Axoniq modules to resolve missing APIs. |
+| Distribution | Polyflow keeps OSS Framework 5.4.3 and adds no licensed modules. Applications may supply compatible licensed token stores. |
 | Architecture | Keep Spring configuration, event-sourced entities and projections. No DCB redesign. |
 | Sagas and workflows | There are no application sagas. No saga migration or workflow replacement is needed. |
 | Spring Boot 4 | Defer the attempted Boot 4.2.0 upgrade. The parent currently selects Boot 3.5.16. |
@@ -56,29 +56,30 @@ Decision: ADR-012 (`specs/adr/012-temporarily-disable-legacy-upcasters.md` in th
 The [migration guide](axon-framework-5-migration.md#open-source-upcaster-compatibility-blocker)
 lists the individual transformations.
 
-### Mongo TokenStore — application contract resolved, cutover unresolved
+### Mongo TokenStore — overridable JPA default implemented, cutover unresolved
 
-**Agreed:** retain Mongo projections and OSS Framework 5.4.3. Require an
-application-provided durable `TokenStore` named **`mongoViewTokenStore`**. There
-is no compatible built-in Mongo token-store replacement in the selected OSS
-release. No automatic SQL or in-memory fallback was introduced. The known
-`InMemoryTokenStore` implementation is rejected; applications must verify the
-durability of their own custom or decorated stores.
+Spring Boot auto-configuration now supplies a JPA-backed `mongoViewTokenStore`.
+The consuming application supplies JPA infrastructure, its JDBC driver and the
+Framework 5 token schema. A bean with that exact name overrides the default;
+with an override, JPA is not required solely for the Mongo view. The default does
+not replace the generic store used by other processors. The known
+`InMemoryTokenStore` remains rejected.
 
-**Still open for each consuming application:** select and configure the durable
-implementation, manage its indexes, and decide how existing processor positions
-will be preserved. The processor name remains
-`io.holunda.camunda.taskpool.view.mongo.service`, but keeping that name does not
-transfer tokens between backends.
+An application can supply a compatible licensed Mongo implementation. It must
+align its Framework/distribution dependencies and verify that implementation;
+the override tests do not establish interoperability with a licensed release.
+See [processor token configuration](view-mongo.md#framework-5-processor-tokens)
+for dependencies and examples. Decision: ADR-027 supersedes ADR-023's requirement
+that every application supply its own store.
 
-Old `tracking-tokens` documents remain untouched and are not automatically read
-by the new store. The retained `indexes.token-store` property no longer creates
-indexes. No token-copy implementation or approved replay/rebuild cutover plan
-is included. Establish compatible token positions or an explicitly assessed
-replay plan before enabling the processor. Projection integration tests using
-mock token infrastructure do not prove durable restart or legacy-token recovery.
-
-Decision: ADR-023 (`specs/adr/023-native-mongo-view-token-store-boundary.md` in the source repository).
+**Still open:** old `tracking-tokens` documents are not read or moved by the JPA
+default. Keeping processor name `io.holunda.camunda.taskpool.view.mongo.service`
+does not transfer positions. Inspect old tokens and establish compatible positions
+or an explicitly assessed replay/rebuild plan before cutover. The retained
+`indexes.token-store` property does not create indexes; the selected backend owns
+its schema/indexes. Relational token writes and Mongo projection writes are separate
+transactions. Tests cover named override selection, coexistence with a generic
+store and committed-position recovery through a newly constructed JPA store.
 
 ### JPA tokens and Liquibase — fresh installs fixed, existing upgrades unresolved
 
@@ -127,17 +128,74 @@ Decision: ADR-022 (`specs/adr/022-native-jpa-view-handler-wiring.md` in the sour
 
 Previously recorded focused checks passed, including 70 JPA service/repository integration tests,
 40 Mongo projection integration tests, and nine provisioning tests across H2,
-MariaDB, PostgreSQL and SQL Server. These are separate runs, not evidence of a
-successful complete reactor run after all migration changes.
+MariaDB, PostgreSQL and SQL Server. These were separate runs. On 2026-12-22 the final combined reactor also passed,
+including all 82 JPA integration tests, all 40 Mongo integration tests and 11
+provisioning tests across all five database dialects.
 
 Oracle provisioning previously failed before schema provisioning with
-`ORA-12514` (service `xepdb1` not registered). That remains unresolved; subsequent
-baseline changes have not been verified on Oracle.
+`ORA-12514`. On 2026-12-22 both Oracle suites passed after configuring explicit
+loopback listener registration in the disposable fixture and checking JDBC
+readiness. The baseline and final combined reactor reruns also passed. This does not
+establish historic-store upgrade readiness.
 
-Before declaring the migration ready, rerun the complete build and integration
-suite after fixing remaining failures. Existing-store compatibility, durable
-token restart/cutover and any required historic replay need their own verification;
+The requested full integration-test reactor is green. Existing-store
+compatibility, deployment restart/cutover and required historic replay still need
+their own verification;
 a green build alone cannot establish them. The detailed run history is retained
 in `.axon4to5-migration/progress-history-through-2026-12-18.md`; the current
 implementation and verification summary is `.axon4to5-migration/progress.md`.
-No build was rerun for the 2026-12-21 documentation consolidation.
+The baseline and final combined full integration-test reactors passed on
+2026-12-22. Follow-up preflight/default-store/spike work also has focused checks.
+
+## Existing-token preflight (2026-12-22)
+
+The caller selected inspection first because deployed token formats are unknown.
+`TokenStorePreflight.inspect(connection)` in `polyflow-liquibase` is an explicitly
+invoked JDBC API; it is not registered at application startup. Run it against a
+quiesced backup/copy with read-only credentials before designing the upgrade.
+
+```kotlin
+import io.holunda.polyflow.liquibase.migration.TokenStorePreflight
+
+val inspection = TokenStorePreflight.inspect(connection)
+// inspection.tablePresent, inspection.maskColumnPresent, inspection.entries
+```
+
+The caller owns the connection and transaction. The optional `schema` argument
+selects a schema explicitly; otherwise the connection's current schema is used.
+Some drivers require a transaction to read large objects. The API does not change
+connection settings or close the connection, and it does not print payloads.
+
+Each entry reports processor name, segment, nullable mask, declared token type,
+whether an owner value is present, and a bounded prefix hint: `EMPTY`, `JSON_LIKE`,
+`XML_LIKE` or `UNKNOWN`. Owner presence does not establish a live claim. JSON/XML
+appearance does not validate syntax, resolve old class names or prove Framework 5
+compatibility. Unreadable LOBs and unfamiliar encodings remain `UNKNOWN`.
+
+Use the report to identify processors/segments and serialization prerequisites.
+It performs no schema update, token conversion, claim, reset, checksum change or
+migration. A stable inventory requires processors stopped or a consistent copy.
+Do not use the report alone as an upgrade-readiness verdict.
+
+## Historic-event feasibility result (2026-12-22)
+
+The executable routing spike establishes that a converter-only replacement is
+insufficient for renamed events: native handler selection rejects the old name
+before conversion. Test-only pre-routing name normalization lets the historic
+process-definition JSON shape reach the current handler with an empty payload.
+The tested conversion invocation receives payload and target type, so the adapter
+must explicitly retain original type/version information for transformation.
+
+No production adapter is installed and the old upcasters remain disabled. The
+spike uses an explicit revision marker, not stored null-revision mapping. Native
+store reads, aggregate replay, all XML fixtures, Camunda variable maps and tag/
+concurrency semantics still need proof. See ADR-031 in the source repository.
+
+## Snapshots and DLQ follow-up assessment
+
+Default JPA tokens do not provide persistent snapshots or a DLQ. No active DLQ
+configuration was found in the repository. Neither capability is enabled by this
+follow-up. Durable snapshots are a performance/restart requirement to specify
+after compatible event replay is proven; they cannot substitute for historic-event
+compatibility. A DLQ needs an explicit ordering/retry/replay design and existing-row
+compatibility assessment before implementation. Existing limitations above remain.

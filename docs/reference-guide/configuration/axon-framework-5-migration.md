@@ -49,6 +49,16 @@ own in-memory token store. Its replay helper waits for shutdown, reset and
 restart in order, with a 30-second limit. This token store is not a global
 replacement for persistent processors elsewhere in an application.
 
+### Mongo processor token default
+
+With Spring Boot auto-configuration, Mongo projections use a JPA-backed
+`mongoViewTokenStore` by default. Supply JPA infrastructure, a driver and the
+Framework 5 token schema, or override that exact bean name with a durable custom
+store. A named override avoids requiring JPA solely for the Mongo view. The
+qualified default does not suppress the generic token store for other processors.
+See [Mongo token configuration](view-mongo.md#framework-5-processor-tokens) for
+setup and [open items](axon-framework-5-open-items.md) for existing-token cutover.
+
 ### Engine-client property tests
 
 Engine-client property binding does not require an event serializer bean or
@@ -139,6 +149,10 @@ implementation would need to select transformations by the original message
 type and version, preserve type renames, and integrate with event-store reads
 and handler conversion. Defaults alone have not been shown to preserve these
 behaviors. No such adapter or stored-data rewrite is introduced by this change.
+The later routing spike confirms that renamed events need normalization before
+handler selection; the tested conversion call receives only payload and target
+type. See the [feasibility findings](axon-framework-5-open-items.md) before
+designing an adapter around the converter SPI.
 
 Commenting out upcasters removes their unresolved APIs from compilation; it
 does not establish historic-event replay compatibility or complete the aggregate
@@ -210,3 +224,23 @@ Tests that boot real gateways and processors need the runtime
 starter supplies test utilities, not runtime auto-configuration. Configure the
 revision client timeout through `DataEntryQueryClient`; removed
 `axon-gateway.*` properties no longer configure it.
+
+## Oracle provisioning test readiness
+
+The Oracle XE fixture uses an explicitly named disposable database and waits for
+a successful JDBC connection after the container's ready log. The fixture sets
+the in-memory local listener to TCP loopback and requests service registration;
+without it the listener advertised no services and provisioning failed with
+`ORA-12514` before any changeset ran. JDBC readiness is bounded to two minutes and container startup
+logs are retained. Production Oracle connection settings are unchanged.
+
+JPA service test contexts pair their independent in-memory event streams with
+context-local in-memory token stores. Sharing relational token rows between those
+cached contexts allows processors for unrelated streams to compete for positions.
+This test isolation does not change application defaults or verify durable token
+recovery; that belongs in dedicated persistence tests.
+
+Mongo change-stream integration assertions wait for the expected update payload,
+not just any update of the same query type. Their capture helper retains concurrent
+invocations and tracks how many have been consumed, avoiding loss when new updates
+arrive during inspection. These are test synchronization changes only.

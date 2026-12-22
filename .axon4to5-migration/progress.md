@@ -1,7 +1,8 @@
 # Axon Framework 4 → 5 migration — consolidated progress
 
-Last consolidated: **2026-12-21**. Verification below records earlier runs,
-primarily through 2026-12-18; no new build was run during this consolidation.
+Updated: **2026-12-22**. Baseline full reactor passed after Oracle registration
+and JPA test-isolation fixes. The final combined reactor also passed with the follow-up changes; focused
+unit and persistence checks are recorded below.
 
 ## Resume here
 
@@ -10,11 +11,11 @@ verification. The complete migration is **not established as production ready**:
 historic-event compatibility, existing-token upgrades/cutover and complete reactor
 verification remain open. Do not resume from the original pending recipe queue.
 
-1. Resolve Oracle service registration (`ORA-12514`, `xepdb1`) and rerun provisioning.
-2. Run the complete reactor with the current tree and investigate remaining failures:
-   `./mvnw integration-test failsafe:verify -Pitest -T4 -Dstyle.color=always`.
-3. Design and verify historic-event conversion before replaying old stores.
-4. Establish deployment-specific durable token storage and existing-token migration.
+1. Obtain a deployment preflight report before designing actual token conversion,
+   MASK population and Liquibase checksum handling; formats are currently unknown.
+2. Design a pre-routing historic-event adapter using the spike findings, then prove
+   XML/JSON parity and native event-store/aggregate replay before restoring upcasters.
+3. Specify snapshot and DLQ requirements; neither is enabled by default in this follow-up.
 
 User-facing decisions and open questions:
 [exclusions and open items](../docs/reference-guide/configuration/axon-framework-5-open-items.md).
@@ -45,7 +46,7 @@ Parent POM selects Spring Boot 3.5.16. There are no application sagas.
 | Queries | Removed incompatible gateway extension; native revision helpers, subscription-based waits and optional results. |
 | Simple view | Explicit native processor and ordered replay lifecycle with an in-memory token store. |
 | JPA view | Native timestamp/entity wiring, contextual handler query emitters, explicit runtime test starter and updated test contracts. |
-| Mongo view | Native processor/replay wiring, original processor identity, explicit required durable `mongoViewTokenStore`. Mongo projections retained. |
+| Mongo view | Native processor/replay wiring and original identity. JPA-backed `mongoViewTokenStore` defaults under Boot, with a named override. Mongo projections retained. |
 | Test configuration | Removed unused legacy serializer/metrics/saga beans; isolated test token stores; updated engine-support gateway mocks. |
 | Liquibase | Fresh-install token baselines include MASK in five dialects; existing database upgrades are not implemented. |
 
@@ -58,25 +59,77 @@ Separate runs; do not sum overlapping suites or interpret this as a green full r
 | Datapool / Taskpool core | 20 / 60 tests passed. |
 | Datapool / Taskpool sender | 12 / 29 tests passed. |
 | View API / client / simple view | 52 / 9 / 51 tests passed. |
-| JPA view | 27 unit tests and 70 service/repository integration tests passed; the 70 include all three revision-support cases and 25 task repository cases. |
-| Mongo view | 19 unit tests and 40 projection/repository integration tests passed. Durable token restart/cutover was not proven. |
-| Liquibase | Nine provisioning tests passed across H2, MariaDB, PostgreSQL and SQL Server after MASK baseline changes. Oracle remains unverified. |
+| JPA view | 27 unit tests and all 82 integration tests passed, including three revision-support cases and 25 task repository cases. |
+| Mongo view | 24 unit tests and 40 projection/repository integration tests passed after the JPA default and asynchronous capture fix. Store-instance position recovery is covered; existing-token cutover remains unproven. |
+| Liquibase | 11 provisioning tests passed across H2, MariaDB, PostgreSQL, SQL Server and Oracle, including preflight metadata discovery; two preflight unit tests also passed. |
 | Engine-client | Six tests passed together, including both property-test contexts. |
 | Collector / engine support | 17 collector unit tests and two real Spring/Camunda smoke tests passed. |
 | Detekt | Changed-module checks recorded in the archive; starter module needed direct test-source CLI checking because its standard target had no main Kotlin directory. |
-| Full integration reactor | Earlier run failed in engine-client and Oracle provisioning. Engine-client was subsequently fixed and tested; no successful full rerun is recorded. |
+| Full integration reactor | Baseline and final combined integration-test reactors passed on 2026-12-22. Final run took 5m23s; historic-store readiness remains unproven. |
 
 ## Deferred or unsupported
 
 - Upcasters and their tests remain commented out; historic XML/JSON transformations are unavailable.
-- Mongo token backend selection, durability and token-position cutover belong to the application; old Mongo token documents are not automatically read or migrated.
-- Existing JPA tokens still need MASK population, serialized-token compatibility and Liquibase checksum handling.
+- Mongo has an overridable JPA default; old Mongo token documents are not automatically read or migrated.
+- Read-only preflight is implemented. Existing JPA tokens still need an upgrade design informed by deployment reports: MASK population, serialized-token compatibility and checksum handling.
 - Durable snapshot storage and Framework 4 snapshot compatibility have not been established; the default is in memory.
 - No active replacement DLQ; preserved tables do not provide queue processing or replay.
 - First-event-only repository no longer provides its old read optimization and does not support strict deletion or snapshots.
 - Boot 4, licensed Axoniq modules, DCB/workflow redesign and automatic stored-data migration are outside the agreed implementation scope.
 
-Decisions are documented in ADR-011 through ADR-026. The open-items page is the
+Decisions are documented in ADR-011 through ADR-032. The open-items page is the
 consolidated deployment-facing inventory; this file records implementation and
 verification status. The historical archive preserves decisions and earlier
 failures without treating them as current blockers.
+
+## Follow-up authorized (2026-12-22)
+
+- Caller approved the proposed order: Oracle/full-reactor baseline, existing JPA
+  token upgrade, default durable tokens for Mongo, historic-event compatibility
+  spike, then assess snapshot/DLQ work against requirements.
+- Revised Mongo decision: Polyflow should supply a default JPA-backed
+  mongoViewTokenStore, overridable by an application-supplied compatible store
+  (including a licensed Mongo implementation). ADR-027 supersedes ADR-023's
+  mandatory application-supplied store requirement; implementation is complete.
+- No production database changes or automatic token resets are authorized by
+  running the verification suites; upgrade tooling will be tested in disposable databases.
+
+## Oracle baseline follow-up (2026-12-22)
+
+- Reproduced ORA-12514; explicit database naming and a two-minute JDBC wait alone did not fix it. Container diagnostics showed services in v$services but none advertised by lsnrctl.
+- In the disposable Oracle XE fixture, set LOCAL_LISTENER in memory to TCP 127.0.0.1:1521 and request registration, then wait for a real connection. Both Oracle core/view provisioning tests passed. ADR-028 and migration guide document the fixture-only change.
+- Final module Detekt passed. Full requested reactor is now running; no full success is claimed yet. Logs: /tmp/polyflow-oracle-local-listener-dec22.log and /tmp/polyflow-full-reactor-dec22.log.
+
+## Follow-up verification complete (2026-12-22)
+
+- Oracle fixture sets loopback LOCAL_LISTENER in memory, requests registration and
+  waits for JDBC readiness. Final reactor verifies both Oracle schemas.
+- JPA service fixtures isolate tokens per in-memory event stream; all 82 integration
+  tests pass. Mongo test capture no longer clears invocations during async emission
+  and awaits expected payloads; all 40 Mongo integration cases pass.
+- Read-only TokenStorePreflight API inspects native schema, identities, nullable masks,
+  declared types, owner-value presence and bounded payload hints. Two focused tests
+  and all 11 five-dialect provisioning cases pass. No automatic migration or startup
+  inspection is registered. Caller chose preflight because deployed formats are unknown.
+- Mongo now defaults to a JPA-backed named mongoViewTokenStore through Boot auto-config.
+  Optional JPA API does not impose a relational backend on custom-store applications.
+  The default is not an unqualified default candidate and does not suppress the generic
+  store. Focused tests cover custom overrides, missing infrastructure, inactivity
+  without the Mongo view, generic coexistence and committed position recovery across
+  store instances. Existing token-position cutover is not implemented.
+- Historic JSON routing spike passes alongside the other three active Taskpool event
+  tests. Converter-only replacement cannot handle old qualified names before routing;
+  the tested path receives payload rather than the complete original event header.
+  Test-only normalization routes one old JSON shape. No production adapter or XML/
+  aggregate replay compatibility is claimed; original upcasters remain disabled.
+- Final ./mvnw integration-test failsafe:verify -Pitest -T4 -Dstyle.color=always passed
+  all reactor modules in 5m23s. Log: /tmp/polyflow-followup-final-reactor-dec22.log.
+- Module Detekt checks passed for Liquibase, JPA, Mongo and Taskpool events. ADR-027
+  through ADR-032 and reference docs describe the changes. No commit was created.
+- Snapshots and DLQ were assessed separately: default JPA tokens do not provide either.
+  Persistent snapshots need replay compatibility and restart/performance requirements;
+  a DLQ needs ordering/retry/replay semantics. Neither is enabled by this follow-up.
+
+- Final Mongo unit run passed all 24 cases, including named custom overrides with
+  JPA APIs both present and filtered out. Packaged auto-configuration import entry
+  was verified in the module JAR. Log: /tmp/polyflow-mongo-default-jpa-all-tests-dec22.log.

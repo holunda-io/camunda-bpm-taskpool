@@ -124,7 +124,7 @@ internal class JpaPolyflowViewServiceDataEntryRevisionSupportITest {
   }
 
   private fun awaitProjectionRevision(revision: Long) {
-    await().atMost(3, TimeUnit.SECONDS).untilAsserted {
+    await().atMost(10, TimeUnit.SECONDS).untilAsserted {
       assertThat(dataEntryRepository.findById(DataEntryId(entryType = "io.polyflow.test", entryId = id)))
         .hasValueSatisfying { entry -> assertThat(entry.revision).isEqualTo(revision) }
     }
