@@ -11,8 +11,8 @@ verification. The complete migration is **not established as production ready**:
 historic-event compatibility, existing-token upgrades/cutover and complete reactor
 verification remain open. Do not resume from the original pending recipe queue.
 
-1. Obtain a deployment preflight report before designing actual token conversion,
-   MASK population and Liquibase checksum handling; formats are currently unknown.
+1. Use the synthetic Axon 4 token lab to develop migration tests without production
+   access. Validate real deployment formats/customizations before rollout.
 2. Design a pre-routing historic-event adapter using the spike findings, then prove
    XML/JSON parity and native event-store/aggregate replay before restoring upcasters.
 3. Specify snapshot and DLQ requirements; neither is enabled by default in this follow-up.
@@ -133,3 +133,24 @@ failures without treating them as current blockers.
 - Final Mongo unit run passed all 24 cases, including named custom overrides with
   JPA APIs both present and filtered out. Packaged auto-configuration import entry
   was verified in the module JAR. Log: /tmp/polyflow-mongo-default-jpa-all-tests-dec22.log.
+
+## Synthetic old-version token lab (2026-12-22)
+
+- Caller has no production data and requested generation using an old version.
+  Added a standalone, non-reactor Axon 4.13.2 JpaTokenStore writer under the
+  Liquibase test fixtures. Its old dependencies do not enter the Framework 5 reader.
+- Generated an old-schema H2 database and SQL export with 36 rows: JSON/XML/Java
+  serialization, global/gap-aware/replay/multi-source/absent/owned tokens and
+  1/3/4 segment layouts. Fixed token clocks; only synthetic values. No MASK column.
+- Checked in the export and added a normal regression using a SELECT-only H2 user.
+  An optional file path reads the original generated database with IFEXISTS and
+  ACCESS_MODE_DATA=r. The reader asserts the old store class is absent and writes
+  a payload-free target/axon4-token-preflight.txt report.
+- Isolated old generator execution passed. Bundled-export inspection passed and
+  direct original-file inspection passed; SHA-256 verified the database file was
+  unchanged. Counts: 11 JSON_LIKE, 11 XML_LIKE, 11 UNKNOWN (Java) and 3 EMPTY.
+- All 7 Liquibase unit tests passed. Module Detekt passed. ADR-033 and the navigable
+  token preflight lab guide document regeneration and both reader modes. No commit.
+- These fixtures unblock implementation/testing of known migration cases. They do
+  not prove actual deployment compatibility or generate domain-event histories or
+  Mongo token collections. No stored token conversion or processor reset was added.

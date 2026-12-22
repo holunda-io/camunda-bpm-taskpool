@@ -150,6 +150,9 @@ The baseline and final combined full integration-test reactors passed on
 ## Existing-token preflight (2026-12-22)
 
 The caller selected inspection first because deployed token formats are unknown.
+Without production access, start with the
+[synthetic Axon 4 token lab](axon-framework-5-token-preflight.md): it includes a
+real old-version writer, a bundled export and runnable preflight commands.
 `TokenStorePreflight.inspect(connection)` in `polyflow-liquibase` is an explicitly
 invoked JDBC API; it is not registered at application startup. Run it against a
 quiesced backup/copy with read-only credentials before designing the upgrade.

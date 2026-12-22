@@ -128,6 +128,7 @@ nav:
     - Configuration Overview: reference-guide/configuration/index.md
     - Axon Framework 5 Migration: reference-guide/configuration/axon-framework-5-migration.md
     - Axon Framework 5 Open Items: reference-guide/configuration/axon-framework-5-open-items.md
+    - Token Preflight Lab: reference-guide/configuration/axon-framework-5-token-preflight.md
     - Configuration:
       - Mongo DB View Configuration: reference-guide/configuration/view-mongo.md
       - Persistence Configuration: reference-guide/configuration/persistence.md
