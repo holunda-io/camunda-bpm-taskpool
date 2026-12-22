@@ -31,6 +31,7 @@
     <module>core/datapool</module>
     <module>core/taskpool</module>
     <module>core/bus-jackson</module>
+    <module>core/bus-jackson3</module>
     <module>core/spring-utils</module>
     <module>integration/common</module>
     <module>integration/camunda-bpm</module>
