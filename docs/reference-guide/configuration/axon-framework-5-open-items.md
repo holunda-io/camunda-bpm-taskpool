@@ -8,7 +8,7 @@ remaining work; it does not establish production upgrade readiness. See the
 
 | Item | Current limitation or decision |
 | --- | --- |
-| Historic events | Upcasters and their tests are disabled. Historic-event transformations and replay compatibility are not established. |
+| Historic events | Opt-in legacy JPA storage mappings are verified on five databases. Upcasters remain disabled; historic transformations and domain replay compatibility remain open. |
 | Mongo tokens | Overridable JPA default is implemented and tested; old-token cutover remains open. |
 | Existing JPA tokens | Opt-in JSON subset upgrade implemented; XML/Java, composite tokens, deployment history and end-to-end cutover remain open. |
 | Snapshots | Default storage is in memory; durable storage and legacy snapshot compatibility are unverified. |
@@ -51,6 +51,24 @@ identified as a possible design; none has been implemented or verified.
 transformation, and run historic XML/JSON fixtures and event-store replay tests.
 Retain event identities, versions and Camunda variable-map semantics. Do not
 assume that substituting Jackson XML for XStream preserves its wire format.
+
+**Storage prerequisite (verified 2026-12-23):** the retained relational baseline
+uses `DOMAIN_EVENT_ENTRY`; the unmodified native Framework 5.4.3 JPA engine
+queries `AggregateEventEntry` with different column names. A regression against
+the actual H2 baseline fails before payload conversion. Applications using this
+combination need a tested legacy mapping or reader adapter before upcasting can
+restore historic reads. A custom application storage engine may already handle
+this; verify its schema contract independently. Naming conventions alone do not
+supply the mapping. Opt-in [legacy JPA mapping resources](axon-framework-5-legacy-event-store.md)
+now provide the retained storage layout without rewriting historic rows. They are
+not activated by dependency installation alone. Historic names/payloads still need
+pre-routing transformations; the mapping does not restore upcasters.
+
+The native `EventTypeResolver.DEFAULT` maps null/empty stored revisions to
+`0.0.0`, preserving explicit versions. This contract is tested separately; it is
+distinct from payload transformation. The mapped-reader tests exercise a stored
+null revision. Version `0` in the earlier routing
+spike was an artificial marker. See ADR-035 in the source repository.
 
 Decision: ADR-012 (`specs/adr/012-temporarily-disable-legacy-upcasters.md` in the source repository).
 The [migration guide](axon-framework-5-migration.md#open-source-upcaster-compatibility-blocker)

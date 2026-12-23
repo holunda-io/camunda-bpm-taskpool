@@ -1,5 +1,6 @@
 package io.holunda.polyflow.liquibase
 
+import io.holunda.polyflow.liquibase.compatibility.AbstractLegacyEventMappingITest
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Nested
 import org.testcontainers.containers.MariaDBContainer
@@ -10,6 +11,9 @@ import java.sql.DriverManager
 @Testcontainers
 internal class MariaDbLiquibaseProvisioningITest : AbstractLiquibaseTestFixture() {
   override fun jdbcUrl(databaseName: String) = mariaDb.getJdbcUrl().replace("/$TEST_DATABASE", "/$databaseName")
+
+  @Nested
+  inner class LegacyEvents : AbstractLegacyEventMappingITest(this@MariaDbLiquibaseProvisioningITest, "mariadb")
 
   @Nested
   inner class TokenUpgrade : AbstractTokenUpgradeITest(this@MariaDbLiquibaseProvisioningITest)

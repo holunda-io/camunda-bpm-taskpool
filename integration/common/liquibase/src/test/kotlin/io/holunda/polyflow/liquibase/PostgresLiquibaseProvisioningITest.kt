@@ -1,5 +1,6 @@
 package io.holunda.polyflow.liquibase
 
+import io.holunda.polyflow.liquibase.compatibility.AbstractLegacyEventMappingITest
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Nested
 import org.testcontainers.containers.PostgreSQLContainer
@@ -9,6 +10,9 @@ import org.testcontainers.junit.jupiter.Testcontainers
 @Testcontainers
 internal class PostgresLiquibaseProvisioningITest : AbstractLiquibaseTestFixture() {
   override fun jdbcUrl(databaseName: String) = postgres.getJdbcUrl().replace("/$TEST_DATABASE?", "/$databaseName?")
+
+  @Nested
+  inner class LegacyEvents : AbstractLegacyEventMappingITest(this@PostgresLiquibaseProvisioningITest, "postgres")
 
   @Nested
   inner class TokenUpgrade : AbstractTokenUpgradeITest(this@PostgresLiquibaseProvisioningITest)

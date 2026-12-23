@@ -245,3 +245,22 @@ Mongo change-stream integration assertions wait for the expected update payload,
 not just any update of the same query type. Their capture helper retains concurrent
 invocations and tracks how many have been consumed, avoiding loss when new updates
 arrive during inspection. These are test synchronization changes only.
+
+## Historic event-store storage boundary
+
+The retained core Liquibase schema is not automatically mapped by the default
+Framework 5.4.3 native JPA event engine. It uses `DOMAIN_EVENT_ENTRY`, whereas the
+native engine expects its `AggregateEventEntry` entity layout. The executable
+`LegacyEventStoreBoundaryTest` verifies this failure before conversion using the
+actual H2 baseline and a synthetic row. It also verifies the native missing-version
+resolver contract (`null`/empty becomes `0.0.0`).
+
+Explicitly selected [legacy JPA mapping resources](axon-framework-5-legacy-event-store.md)
+now bridge the retained storage layout. They preserve historic rows and leave
+event transformation separate. Adding the dependency alone does not activate them.
+
+First establish compatible aggregate sourcing, streaming and append concurrency
+on the legacy schema; then restore pre-routing transformations. See the
+[historic-event blockers](axon-framework-5-open-items.md)
+and ADR-035 in the source repository. In-memory aggregate tests and fresh
+projection databases do not exercise this storage contract.

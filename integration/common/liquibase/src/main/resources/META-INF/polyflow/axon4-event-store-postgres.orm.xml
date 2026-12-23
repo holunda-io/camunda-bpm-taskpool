@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<entity-mappings xmlns="https://jakarta.ee/xml/ns/persistence/orm"
+                 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                 xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence/orm https://jakarta.ee/xml/ns/persistence/orm/orm_3_1.xsd"
+                 version="3.1">
+  <!-- Opt-in: retained Polyflow Axon 4 postgres aggregate event layout. -->
+  <entity class="org.axonframework.eventsourcing.eventstore.jpa.AggregateEventEntry"
+          access="FIELD" metadata-complete="true">
+    <table name="domain_event_entry"/>
+    <sequence-generator name="polyflowLegacyGlobalIndex" sequence-name="DOMAIN_EVENT_ENTRY_SEQ" allocation-size="50"/>
+    <attributes>
+      <id name="globalIndex"><column name="GLOBAL_INDEX"/><generated-value strategy="SEQUENCE" generator="polyflowLegacyGlobalIndex"/></id>
+      <basic name="aggregateType" optional="true"><column name="TYPE"/></basic>
+      <basic name="aggregateIdentifier" optional="false"><column name="AGGREGATE_IDENTIFIER"/></basic>
+      <basic name="aggregateSequenceNumber" optional="false"><column name="SEQUENCE_NUMBER"/></basic>
+      <basic name="type" optional="false"><column name="PAYLOAD_TYPE"/></basic>
+      <basic name="version" optional="true"><column name="PAYLOAD_REVISION"/></basic>
+      <basic name="timestamp" optional="false"><column name="TIME_STAMP"/></basic>
+      <basic name="payload" optional="false"><column name="PAYLOAD"/><lob/></basic>
+      <basic name="metadata" optional="true"><column name="META_DATA"/><lob/></basic>
+      <basic name="identifier" optional="false"><column name="EVENT_IDENTIFIER"/></basic>
+    </attributes>
+  </entity>
+</entity-mappings>

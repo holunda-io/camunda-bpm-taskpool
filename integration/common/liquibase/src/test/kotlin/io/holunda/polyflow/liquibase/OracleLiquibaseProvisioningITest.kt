@@ -1,5 +1,6 @@
 package io.holunda.polyflow.liquibase
 
+import io.holunda.polyflow.liquibase.compatibility.AbstractLegacyEventMappingITest
 import org.awaitility.Awaitility.await
 import java.time.Duration
 import org.junit.jupiter.api.Nested
@@ -12,6 +13,9 @@ import org.testcontainers.junit.jupiter.Testcontainers
 @Testcontainers
 internal class OracleLiquibaseProvisioningITest : AbstractLiquibaseTestFixture() {
   override fun jdbcUrl(databaseName: String) = oracle.jdbcUrl
+
+  @Nested
+  inner class LegacyEvents : AbstractLegacyEventMappingITest(this@OracleLiquibaseProvisioningITest, "oracle")
 
   @Nested
   inner class TokenUpgrade : AbstractTokenUpgradeITest(this@OracleLiquibaseProvisioningITest)

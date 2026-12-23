@@ -1,5 +1,6 @@
 package io.holunda.polyflow.liquibase
 
+import io.holunda.polyflow.liquibase.compatibility.AbstractLegacyEventMappingITest
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Nested
 import org.testcontainers.containers.MSSQLServerContainer
@@ -10,6 +11,9 @@ import org.testcontainers.junit.jupiter.Testcontainers
 internal class MsSqlLiquibaseProvisioningITest : AbstractLiquibaseTestFixture() {
   override fun jdbcUrl(databaseName: String) =
     "jdbc:sqlserver://${msSql.host}:${msSql.getMappedPort(1433)};databaseName=$databaseName;encrypt=false;trustServerCertificate=true"
+
+  @Nested
+  inner class LegacyEvents : AbstractLegacyEventMappingITest(this@MsSqlLiquibaseProvisioningITest, "mssql")
 
   @Nested
   inner class TokenUpgrade : AbstractTokenUpgradeITest(this@MsSqlLiquibaseProvisioningITest)

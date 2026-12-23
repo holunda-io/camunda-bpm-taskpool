@@ -14,8 +14,9 @@ upgrade. Do not resume from the original pending recipe queue.
 
 1. Rehearse the opt-in JSON token upgrade using the synthetic Axon 4 lab. Validate
    real deployment formats, checksum histories and event-source compatibility before rollout.
-2. Design a pre-routing historic-event adapter using the spike findings, then prove
-   XML/JSON parity and native event-store/aggregate replay before restoring upcasters.
+2. Legacy storage mappings are implemented and verified (ADR-036). Next implement
+   pre-routing historic transformations retaining original type/version information,
+   then prove XML/JSON parity and domain aggregate replay before restoring upcasters.
 3. Specify snapshot and DLQ requirements; neither is enabled by default in this follow-up.
 
 User-facing decisions and open questions:
@@ -63,7 +64,7 @@ integration reactor outcome is recorded separately below.
 | View API / client / simple view | 52 / 9 / 51 tests passed. |
 | JPA view | 27 unit tests and all 82 integration tests passed, including three revision-support cases and 25 task repository cases. |
 | Mongo view | 24 unit tests and 40 projection/repository integration tests passed after the JPA default and asynchronous capture fix. Store-instance position recovery is covered; existing-token cutover remains unproven. |
-| Liquibase | 25 unit tests and 16 integration tests passed across H2, MariaDB, PostgreSQL, SQL Server and Oracle, including the opt-in JSON token upgrade and native token reads. Strict schema-validation limits are documented separately. |
+| Liquibase | 28 unit tests and 21 integration tests passed across H2, MariaDB, PostgreSQL, SQL Server and Oracle, including the opt-in JSON token upgrade and native token reads. Strict schema-validation limits are documented separately. |
 | Engine-client | Six tests passed together, including both property-test contexts. |
 | Collector / engine support | 17 collector unit tests and two real Spring/Camunda smoke tests passed. |
 | Detekt | Changed-module checks recorded in the archive; starter module needed direct test-source CLI checking because its standard target had no main Kotlin directory. |
@@ -79,7 +80,7 @@ integration reactor outcome is recorded separately below.
 - First-event-only repository no longer provides its old read optimization and does not support strict deletion or snapshots.
 - Boot 4, licensed Axoniq modules, DCB/workflow redesign and automatic stored-data migration are outside the agreed implementation scope.
 
-Decisions are documented in ADR-011 through ADR-034. The open-items page is the
+Decisions are documented in ADR-011 through ADR-036. The open-items page is the
 consolidated deployment-facing inventory; this file records implementation and
 verification status. The historical archive preserves decisions and earlier
 failures without treating them as current blockers.
@@ -183,3 +184,47 @@ failures without treating them as current blockers.
   4m32s, including 82 JPA and 40 Mongo integration tests. Log:
   `/tmp/polyflow-token-upgrade-reactor-recovery.log`.
   No production database was accessed or changed; no commit requested.
+
+## Historic storage boundary (2026-12-23)
+
+- Resumed historic-event work after the JSON token upgrade reactor passed.
+- Added LegacyEventStoreBoundaryTest in the Liquibase module: actual H2 legacy
+  baseline plus a synthetic stored row, real Hibernate and unmodified native JPA
+  engine. Sourcing fails on the different native table before conversion. Stored
+  row identity, null revision and sequence remain unchanged.
+- Separate contract regression proves EventTypeResolver.DEFAULT maps null/empty
+  versions to 0.0.0 and preserves explicit versions. This corrects the earlier
+  test-only assumption without claiming a successful historic database read.
+- ADR-035 records the prerequisite: establish compatible legacy storage mapping
+  or adapter and verify sourcing/streaming/concurrency before production upcasting.
+  No production adapter, historic rewrite or upcaster restoration is included.
+- Both focused tests, all 27 module unit tests and module Detekt passed.
+  This is test/documentation work plus a test-scoped Mockito-Kotlin dependency;
+  no production adapter is installed. The prior full reactor predates these
+  two new unit tests, which are covered by the focused unit suite.
+
+## Opt-in legacy aggregate event mapping (2026-12-23)
+
+- Caller approved implementing the compatible storage boundary after ADR-035.
+- Added five explicit JPA mapping resources under META-INF/polyflow, not an
+  automatically discovered META-INF/orm.xml. They map AggregateEventEntry onto
+  the retained DOMAIN_EVENT_ENTRY columns with nullable revisions. MariaDB keeps
+  identity generation; other baselines use DOMAIN_EVENT_ENTRY_SEQ allocation 50.
+- H2 uses binary columns, other baselines retain LOB semantics including PG OIDs.
+  No baseline/schema/history changes, event rewrites or generator resets.
+- Native H2 sourcing, streaming, append and stale-append checks passed within the
+  28-test unit suite. The final strengthened contract consumes the full source
+  consistency marker and rechecks original stored bytes. All 21 integration tests
+  passed across H2, MariaDB, PostgreSQL, SQL Server and Oracle. Final 28 unit tests
+  and module Detekt passed. Native streams use the engine's firstToken() contract.
+- ADR-036 and the navigable legacy-event-store guide document explicit selection,
+  native engine version coupling, schema/generator prerequisites and limitations.
+  No historic payload adapter, restored upcaster or domain aggregate replay yet.
+
+- Verified all five mapping resources in the built module JAR. Local documentation
+  links and git diff whitespace checks pass. Logs: /tmp/polyflow-event-mapping-itests.log,
+  /tmp/polyflow-event-mapping-unit-final.log and /tmp/polyflow-event-mapping-detekt.log.
+- The earlier full reactor result predates these optional mapping resources;
+  the current change has focused unit and five-database integration verification.
+  Resources are not automatically activated. No deployment database was accessed;
+  all new databases/data were disposable synthetic tests. Changes uncommitted.
