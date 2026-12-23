@@ -10,6 +10,9 @@ import org.testcontainers.junit.jupiter.Testcontainers
 internal class PostgresLiquibaseProvisioningITest : AbstractLiquibaseTestFixture() {
   override fun jdbcUrl(databaseName: String) = postgres.getJdbcUrl().replace("/$TEST_DATABASE?", "/$databaseName?")
 
+  @Nested
+  inner class TokenUpgrade : AbstractTokenUpgradeITest(this@PostgresLiquibaseProvisioningITest)
+
   @Nested inner class Core : AbstractCoreLiquibaseProvisioningITest(this@PostgresLiquibaseProvisioningITest, CORE_DATABASE)
   @Nested inner class View : AbstractViewLiquibaseProvisioningITest(this@PostgresLiquibaseProvisioningITest, VIEW_DATABASE)
 

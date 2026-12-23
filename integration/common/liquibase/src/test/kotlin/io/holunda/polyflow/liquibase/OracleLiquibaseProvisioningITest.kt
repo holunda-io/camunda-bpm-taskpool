@@ -13,6 +13,9 @@ import org.testcontainers.junit.jupiter.Testcontainers
 internal class OracleLiquibaseProvisioningITest : AbstractLiquibaseTestFixture() {
   override fun jdbcUrl(databaseName: String) = oracle.jdbcUrl
 
+  @Nested
+  inner class TokenUpgrade : AbstractTokenUpgradeITest(this@OracleLiquibaseProvisioningITest)
+
   @Nested inner class Core : AbstractCoreLiquibaseProvisioningITest(this@OracleLiquibaseProvisioningITest, CORE_DATABASE)
   @Nested inner class View : AbstractViewLiquibaseProvisioningITest(this@OracleLiquibaseProvisioningITest, VIEW_DATABASE)
 

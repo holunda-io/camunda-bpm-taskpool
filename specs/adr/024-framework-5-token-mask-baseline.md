@@ -1,7 +1,7 @@
 # ADR 024: Framework 5 token mask in fresh-install baselines
 
 - Name: ADR-024
-- Status: Accepted
+- Status: Superseded by [ADR-034](./034-opt-in-json-token-upgrade.md)
 - Date: 2026-12-17
 
 ## Context

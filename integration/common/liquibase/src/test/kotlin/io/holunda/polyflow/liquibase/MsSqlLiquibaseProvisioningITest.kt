@@ -11,6 +11,9 @@ internal class MsSqlLiquibaseProvisioningITest : AbstractLiquibaseTestFixture() 
   override fun jdbcUrl(databaseName: String) =
     "jdbc:sqlserver://${msSql.host}:${msSql.getMappedPort(1433)};databaseName=$databaseName;encrypt=false;trustServerCertificate=true"
 
+  @Nested
+  inner class TokenUpgrade : AbstractTokenUpgradeITest(this@MsSqlLiquibaseProvisioningITest)
+
   @Nested inner class Core : AbstractCoreLiquibaseProvisioningITest(this@MsSqlLiquibaseProvisioningITest, CORE_DATABASE)
   @Nested inner class View : AbstractViewLiquibaseProvisioningITest(this@MsSqlLiquibaseProvisioningITest, VIEW_DATABASE)
 

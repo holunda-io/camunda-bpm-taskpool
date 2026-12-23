@@ -199,17 +199,18 @@ other test contexts in the same package.
 
 ## JPA token schema
 
-Framework 5 requires a non-null integer `MASK` column in `TOKEN_ENTRY`. The
-fresh-install Liquibase event-processing baselines provision it for both core
-and view deployments. Keep Hibernate schema validation enabled; a missing `mask`
-column is a schema mismatch, even when reported by a repository test.
+Framework 5 requires a non-null integer `MASK` column in `TOKEN_ENTRY`. Shared
+Liquibase schema evolution adds it to fresh/empty token schemas for core and view.
+Populated legacy stores require the separate, explicitly invoked
+[JSON token upgrade](axon-framework-5-token-upgrade.md). It supports global,
+gap-aware and configuration tokens with validated JSON shapes, plus absent tokens.
+It preserves payloads/positions while computing segment masks and normalizing
+declared class names. Unsupported formats/types and non-null owners block it.
 
-These baselines do not upgrade existing databases. Previously applied baseline
-checksums also change. Plan schema migration and checksum handling explicitly;
-do not simply clear checksums or reset token rows. Existing masks must reflect
-each processor's complete segment layout, and serialized token class names
-also need compatibility assessment. See the
-[Framework 5 token-store migration guide](https://docs.axoniq.io/axon-framework-reference/5.4/migration/paths/token-store/).
+Historic baseline variants and deployment cutover still require review. Clearing
+checksums, setting all masks to zero or deleting tokens is not an upgrade procedure.
+Read the [preflight lab](axon-framework-5-token-preflight.md) and
+[remaining limitations](axon-framework-5-open-items.md) before using existing stores.
 
 ## JPA handler query updates
 

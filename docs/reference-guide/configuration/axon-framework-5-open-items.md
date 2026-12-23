@@ -1,6 +1,6 @@
 # Axon Framework 5: exclusions and open questions
 
-Status updated on **2026-12-22**. This records the agreed migration boundary and the
+Status updated on **2026-12-23**. This records the agreed migration boundary and the
 remaining work; it does not establish production upgrade readiness. See the
 [migration guide](axon-framework-5-migration.md) for implemented API changes.
 
@@ -10,12 +10,12 @@ remaining work; it does not establish production upgrade readiness. See the
 | --- | --- |
 | Historic events | Upcasters and their tests are disabled. Historic-event transformations and replay compatibility are not established. |
 | Mongo tokens | Overridable JPA default is implemented and tested; old-token cutover remains open. |
-| Existing JPA tokens | Fresh schema has MASK; upgrading existing rows, token serialization and Liquibase checksums remains open. |
+| Existing JPA tokens | Opt-in JSON subset upgrade implemented; XML/Java, composite tokens, deployment history and end-to-end cutover remain open. |
 | Snapshots | Default storage is in memory; durable storage and legacy snapshot compatibility are unverified. |
 | DLQ | No active implementation or replay support is configured; existing tables are retained. |
 | First-event-only repository | Reads the full source; old read optimization, snapshots and strict deletion are unsupported for this option. |
 | Separate scope | Boot 4, licensed modules, DCB/workflow redesign and automatic data migration are deferred or excluded. No sagas exist to migrate. |
-| Verification | Oracle provisioning and the final full reactor pass; production token cutover and historic replay remain unverified. |
+| Verification | Full integration reactor passed with the JSON token upgrade on 2026-12-23; production token cutover and historic replay remain unverified. |
 
 ## Agreed scope exclusions
 
@@ -81,23 +81,31 @@ its schema/indexes. Relational token writes and Mongo projection writes are sepa
 transactions. Tests cover named override selection, coexistence with a generic
 store and committed-position recovery through a newly constructed JPA store.
 
-### JPA tokens and Liquibase — fresh installs fixed, existing upgrades unresolved
+### JPA tokens and Liquibase — restricted JSON upgrade implemented
 
-Fresh-install event-processing baselines now include the non-null `MASK` column
-required by Framework 5. Both core and view deployment masters use the shared
-changeset identity. Fresh provisioning and JPA schema validation have been tested.
+Fresh/empty token schemas receive non-null `MASK` through shared schema evolution.
+Populated old stores must run a separate offline, opt-in upgrade first. It validates
+all rows, computes masks from complete segment layouts and normalizes supported
+JSON token class names without rewriting payloads or positions. JSON global,
+gap-aware and store-configuration tokens, plus absent tokens, are supported.
+Owners, unfamiliar JSON, XML/Java serialization, replay, merged and multi-source
+tokens block the whole upgrade. No processor is silently skipped or reset.
 
-**Not implemented:** an upgrade for already provisioned databases. Existing
-baseline checksums change. Existing token rows need correct masks reconstructed
-from each processor's complete segment set; setting every row to zero is not a
-general solution. Serialized token class-name compatibility also needs assessment.
+See the [upgrade procedure and synthetic tests](axon-framework-5-token-upgrade.md).
+The ordinary preflight remains read-only. This implementation does not establish
+compatibility with an uninspected deployment or end-to-end processor recovery.
 
-**Before upgrading an existing deployment:** design and test the schema upgrade,
-mask population, serialized-token handling, Liquibase checksum handling, and
-operational cutover. Do not treat clearing checksums, deleting tokens or a green
-fresh-database test as that migration.
+**Still open:** unsupported token conversion, custom serializer shapes, old Mongo
+token cutover, production segment inventories and event-source compatibility.
+Moving MASK out of the old baseline addresses its checksum edit; other historic
+baseline variants (including earlier MariaDB casing/BLOB edits) require explicit
+history/schema review. Do not blanket-clear checksums or delete token rows.
 
-Decision: ADR-024 (`specs/adr/024-framework-5-token-mask-baseline.md` in the source repository).
+The retained H2 payload column is `VARBINARY`; strict Hibernate validation of
+the native token entity expects `BLOB`. Native reads and schema-validation
+compatibility are separate checks; the token upgrade does not change payload types.
+
+Decision: ADR-034 supersedes ADR-024's placement of MASK directly in old baselines.
 
 ### Snapshots and first-event-only repository — known limitations
 

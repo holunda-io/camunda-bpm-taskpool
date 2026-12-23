@@ -2,7 +2,6 @@ create table if not exists TOKEN_ENTRY
 (
   PROCESSOR_NAME varchar(255) not null,
   SEGMENT        int4         not null,
-  MASK           int4 not null,
   OWNER          varchar(255),
   timestamp      varchar(255) not null,
   TOKEN          oid,

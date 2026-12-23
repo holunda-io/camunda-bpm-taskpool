@@ -2,7 +2,6 @@ create table TOKEN_ENTRY
 (
   PROCESSOR_NAME NVARCHAR(255) not null,
   SEGMENT        int         not null,
-  MASK           int not null,
   OWNER          NVARCHAR(255),
   timestamp      NVARCHAR(255) not null,
   TOKEN          varbinary(max),

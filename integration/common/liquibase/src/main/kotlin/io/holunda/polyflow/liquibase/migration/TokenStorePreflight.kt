@@ -63,33 +63,13 @@ object TokenStorePreflight {
    * @param schema schema to inspect; defaults to the connection's current schema.
    */
   fun inspect(connection: Connection, schema: String? = connection.schema): TokenStoreInspection {
-    val metadata = connection.metaData
-    val table = metadata.getTables(connection.catalog, schema, "%", arrayOf("TABLE")).use { tables ->
-      val matches = mutableListOf<Pair<String?, String>>()
-      while (tables.next()) {
-        val name = tables.getString("TABLE_NAME")
-        if (name.equals("TOKEN_ENTRY", ignoreCase = true)) matches += tables.getString("TABLE_SCHEM") to name
-      }
-      require(matches.size <= 1) { "Multiple TOKEN_ENTRY tables found; select an explicit schema." }
-      matches.singleOrNull()
-    } ?: return TokenStoreInspection(false, false, emptyList())
-    val columns = metadata.getColumns(connection.catalog, table.first, table.second, "%").use { result ->
-      buildMap {
-        while (result.next()) {
-          val name = result.getString("COLUMN_NAME")
-          put(name.uppercase(), name)
-        }
-      }
-    }
+    val table = JdbcTokenTable.find(connection, schema) ?: return TokenStoreInspection(false, false, emptyList())
+    val columns = table.columns
     val required = listOf("PROCESSOR_NAME", "SEGMENT", "TOKEN_TYPE", "OWNER", "TOKEN")
-    require(columns.keys.containsAll(required)) { "TOKEN_ENTRY is missing required native token columns." }
-    val quote = metadata.identifierQuoteString.trim()
-    fun quoted(identifier: String): String = if (quote.isEmpty()) identifier else quote + identifier.replace(quote, quote + quote) + quote
-    val qualifiedTable = listOfNotNull(table.first, table.second).joinToString(".", transform = ::quoted)
     val hasMask = "MASK" in columns
-    val selected = (required + if (hasMask) listOf("MASK") else emptyList()).joinToString(", ") { quoted(columns.getValue(it)) }
+    val selected = (required + if (hasMask) listOf("MASK") else emptyList()).joinToString(", ", transform = table::column)
     val entries = connection.createStatement().use { statement ->
-      statement.executeQuery("select $selected from $qualifiedTable").use { rows ->
+      statement.executeQuery("select $selected from ${table.qualifiedName}").use { rows ->
         buildList {
           while (rows.next()) {
             add(TokenEntryInspection(

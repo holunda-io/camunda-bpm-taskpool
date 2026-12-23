@@ -21,6 +21,8 @@
              stripComments="true"/>
   </changeSet>
 
+  <include file="framework5-token-schema.xml" relativeToChangelogFile="true"/>
+
   <changeSet author="Holunda" id="view-baseline-4.6">
     <sqlFile path="baseline/liquibase.${db.name}.jpa-view.sql"
              encoding="UTF-8"

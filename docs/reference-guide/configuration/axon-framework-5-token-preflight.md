@@ -107,7 +107,8 @@ copy or stop processors for a stable segment inventory.
 
 This sample exercises the old JPA token schema and serializer output. It does
 **not** generate domain-event histories or Mongo `tracking-tokens` documents.
-Replay and multi-source tokens are included to identify difficult cases, not to
-promise Framework 5 compatibility. Readability, correct MASK computation,
-serialization conversion, checksum handling and processor cutover still need
-separate migration tests. See [remaining migration work](axon-framework-5-open-items.md).
+Replay and multi-source tokens are included to identify difficult cases. The
+[opt-in JSON token upgrade](axon-framework-5-token-upgrade.md) now exercises mask
+computation and native token reads for a restricted JSON subset. XML/Java
+conversion, deployment-specific checksum histories and processor cutover remain
+separate work. See [remaining migration work](axon-framework-5-open-items.md).

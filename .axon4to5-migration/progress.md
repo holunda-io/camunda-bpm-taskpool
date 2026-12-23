@@ -1,18 +1,19 @@
 # Axon Framework 4 → 5 migration — consolidated progress
 
-Updated: **2026-12-22**. Baseline full reactor passed after Oracle registration
-and JPA test-isolation fixes. The final combined reactor also passed with the follow-up changes; focused
-unit and persistence checks are recorded below.
+Updated: **2026-12-23**. The full integration reactor passed with the opt-in JSON
+token upgrade in 4m32s. Focused Liquibase unit tests and Detekt also passed.
+Deployment cutover and historic-event compatibility remain separate work.
 
 ## Resume here
 
 The main code/API adaptations listed below are implemented and have focused
 verification. The complete migration is **not established as production ready**:
-historic-event compatibility, existing-token upgrades/cutover and complete reactor
-verification remain open. Do not resume from the original pending recipe queue.
+historic-event compatibility, unsupported token formats and deployment-specific
+cutover remain open. The latest full integration reactor includes the token
+upgrade. Do not resume from the original pending recipe queue.
 
-1. Use the synthetic Axon 4 token lab to develop migration tests without production
-   access. Validate real deployment formats/customizations before rollout.
+1. Rehearse the opt-in JSON token upgrade using the synthetic Axon 4 lab. Validate
+   real deployment formats, checksum histories and event-source compatibility before rollout.
 2. Design a pre-routing historic-event adapter using the spike findings, then prove
    XML/JSON parity and native event-store/aggregate replay before restoring upcasters.
 3. Specify snapshot and DLQ requirements; neither is enabled by default in this follow-up.
@@ -48,11 +49,12 @@ Parent POM selects Spring Boot 3.5.16. There are no application sagas.
 | JPA view | Native timestamp/entity wiring, contextual handler query emitters, explicit runtime test starter and updated test contracts. |
 | Mongo view | Native processor/replay wiring and original identity. JPA-backed `mongoViewTokenStore` defaults under Boot, with a named override. Mongo projections retained. |
 | Test configuration | Removed unused legacy serializer/metrics/saga beans; isolated test token stores; updated engine-support gateway mocks. |
-| Liquibase | Fresh-install token baselines include MASK in five dialects; existing database upgrades are not implemented. |
+| Liquibase | Shared MASK schema evolution and separate opt-in JSON token upgrade. XML/Java/composite/custom tokens and deployment-specific cutover remain open. |
 
 ## Recorded verification
 
-Separate runs; do not sum overlapping suites or interpret this as a green full reactor.
+Focused counts come from separate runs; do not sum overlapping suites. The full
+integration reactor outcome is recorded separately below.
 
 | Area | Latest recorded focused outcome |
 | --- | --- |
@@ -61,23 +63,23 @@ Separate runs; do not sum overlapping suites or interpret this as a green full r
 | View API / client / simple view | 52 / 9 / 51 tests passed. |
 | JPA view | 27 unit tests and all 82 integration tests passed, including three revision-support cases and 25 task repository cases. |
 | Mongo view | 24 unit tests and 40 projection/repository integration tests passed after the JPA default and asynchronous capture fix. Store-instance position recovery is covered; existing-token cutover remains unproven. |
-| Liquibase | 11 provisioning tests passed across H2, MariaDB, PostgreSQL, SQL Server and Oracle, including preflight metadata discovery; two preflight unit tests also passed. |
+| Liquibase | 25 unit tests and 16 integration tests passed across H2, MariaDB, PostgreSQL, SQL Server and Oracle, including the opt-in JSON token upgrade and native token reads. Strict schema-validation limits are documented separately. |
 | Engine-client | Six tests passed together, including both property-test contexts. |
 | Collector / engine support | 17 collector unit tests and two real Spring/Camunda smoke tests passed. |
 | Detekt | Changed-module checks recorded in the archive; starter module needed direct test-source CLI checking because its standard target had no main Kotlin directory. |
-| Full integration reactor | Baseline and final combined integration-test reactors passed on 2026-12-22. Final run took 5m23s; historic-store readiness remains unproven. |
+| Full integration reactor | Passed on 2026-12-23 with the JSON token upgrade, in 4m32s. Includes 82 JPA and 40 Mongo integration tests. Historic-store readiness remains unproven. |
 
 ## Deferred or unsupported
 
 - Upcasters and their tests remain commented out; historic XML/JSON transformations are unavailable.
 - Mongo has an overridable JPA default; old Mongo token documents are not automatically read or migrated.
-- Read-only preflight is implemented. Existing JPA tokens still need an upgrade design informed by deployment reports: MASK population, serialized-token compatibility and checksum handling.
+- Read-only preflight and a restricted JSON token upgrade are implemented. Unsupported formats/types, deployment checksum variants and end-to-end cutover remain open.
 - Durable snapshot storage and Framework 4 snapshot compatibility have not been established; the default is in memory.
 - No active replacement DLQ; preserved tables do not provide queue processing or replay.
 - First-event-only repository no longer provides its old read optimization and does not support strict deletion or snapshots.
 - Boot 4, licensed Axoniq modules, DCB/workflow redesign and automatic stored-data migration are outside the agreed implementation scope.
 
-Decisions are documented in ADR-011 through ADR-032. The open-items page is the
+Decisions are documented in ADR-011 through ADR-034. The open-items page is the
 consolidated deployment-facing inventory; this file records implementation and
 verification status. The historical archive preserves decisions and earlier
 failures without treating them as current blockers.
@@ -154,3 +156,30 @@ failures without treating them as current blockers.
 - These fixtures unblock implementation/testing of known migration cases. They do
   not prove actual deployment compatibility or generate domain-event histories or
   Mongo token collections. No stored token conversion or processor reset was added.
+
+## Opt-in JSON token upgrade (2026-12-22)
+
+- Caller approved continuing from the synthetic-data lab. Separate authorized
+  stored-token work; the code-migration skill itself excludes stored-data changes.
+- Added `TokenStoreUpgrade.plan` and a standalone, offline Liquibase changelog.
+  Supports strictly validated JSON global/gap/config tokens and absent tokens.
+  Preserves payloads, timestamps, positions and identities; computes complete
+  segment masks and canonicalizes type metadata. Explicit stopped-processors
+  acknowledgement required; owner values and unsupported tokens block all changes.
+- Removed only the MASK edits from old event baselines and added shared schema
+  evolution. Ordinary startup blocks populated no-MASK stores and nullable MASK.
+  Earlier MariaDB casing/BLOB edits and intermediate baseline histories still need
+  deployment review; no checksum/history clearing is provided.
+- H2 baseline payload VARBINARY differs from native BLOB under strict Hibernate
+  validation. Native read tests use no schema management; this separate mismatch
+  is documented, not hidden by changing production schema or application settings.
+- User procedure: `docs/reference-guide/configuration/axon-framework-5-token-upgrade.md`.
+  ADR-034 records scope, transaction/retry limits and release requirements.
+- Verification: all 25 Liquibase unit tests, all 16 integration tests across five
+  databases, and module Detekt passed on 2026-12-22. The full integration reactor
+  was interrupted before execution. On 2026-12-23, a server restart interrupted
+  monitoring and stopped the next attempt before a final result. A complete rerun
+  passed: `./mvnw integration-test failsafe:verify -Pitest -T4 -Dstyle.color=always`,
+  4m32s, including 82 JPA and 40 Mongo integration tests. Log:
+  `/tmp/polyflow-token-upgrade-reactor-recovery.log`.
+  No production database was accessed or changed; no commit requested.

@@ -11,6 +11,9 @@ import java.sql.DriverManager
 internal class MariaDbLiquibaseProvisioningITest : AbstractLiquibaseTestFixture() {
   override fun jdbcUrl(databaseName: String) = mariaDb.getJdbcUrl().replace("/$TEST_DATABASE", "/$databaseName")
 
+  @Nested
+  inner class TokenUpgrade : AbstractTokenUpgradeITest(this@MariaDbLiquibaseProvisioningITest)
+
   @Nested inner class Core : AbstractCoreLiquibaseProvisioningITest(this@MariaDbLiquibaseProvisioningITest, CORE_DATABASE)
   @Nested inner class View : AbstractViewLiquibaseProvisioningITest(this@MariaDbLiquibaseProvisioningITest, VIEW_DATABASE)
 
