@@ -8,7 +8,7 @@ remaining work; it does not establish production upgrade readiness. See the
 
 | Item | Current limitation or decision |
 | --- | --- |
-| Historic events | Opt-in legacy JPA storage mappings are verified on five databases. Upcasters remain disabled; historic transformations and domain replay compatibility remain open. |
+| Historic events | Opt-in legacy JPA storage mappings are verified on five databases. A JSON registration read adapter is available for process definitions. The old chain remains disabled; XML, other families and full domain replay remain open. |
 | Mongo tokens | Overridable JPA default is implemented and tested; old-token cutover remains open. |
 | Existing JPA tokens | Opt-in JSON subset upgrade implemented; XML/Java, composite tokens, deployment history and end-to-end cutover remain open. |
 | Snapshots | Default storage is in memory; durable storage and legacy snapshot compatibility are unverified. |
@@ -37,15 +37,22 @@ associated tests are commented out under `TODO(axon5-upcasters)`. Datapool
 registration is disabled too. There is no switch to turn them back on, and
 commented tests do not count as passing.
 
-**Unavailable behavior:** historic event-type renames, XStream XML repairs,
+**Restored incrementally:** an opt-in
+[process-definition JSON adapter](axon-framework-5-process-definition-compatibility.md)
+now normalizes the old registration name and missing/first revisions before
+native routing. It retains original read type/revision in stream context and
+preserves stored rows. This does not reactivate the old chain.
+
+**Unavailable behavior:** the other historic event-type renames, XStream XML repairs,
 missing-field defaults and older payload/correlation transformations. Current
 JSON event tests do not establish that historic XML or old JSON revisions can
 be read or replayed.
 
 **Open question:** how to restore those transformations while retaining OSS
 5.4.3? The documented `EventTransformation` successor belongs to a separate
-Axoniq module. A custom solution using an OSS conversion SPI has only been
-identified as a possible design; none has been implemented or verified.
+Axoniq module. A read-side OSS storage-engine decorator now implements the process-definition
+registration JSON path. The remaining transformations and full domain replay
+are still unimplemented/unverified.
 
 **Before using historic stores:** agree a compatibility design, restore every
 transformation, and run historic XML/JSON fixtures and event-store replay tests.
@@ -62,7 +69,8 @@ this; verify its schema contract independently. Naming conventions alone do not
 supply the mapping. Opt-in [legacy JPA mapping resources](axon-framework-5-legacy-event-store.md)
 now provide the retained storage layout without rewriting historic rows. They are
 not activated by dependency installation alone. Historic names/payloads still need
-pre-routing transformations; the mapping does not restore upcasters.
+pre-routing transformations. The JSON registration adapter supplies one path;
+the mapping itself does not restore upcasters.
 
 The native `EventTypeResolver.DEFAULT` maps null/empty stored revisions to
 `0.0.0`, preserving explicit versions. This contract is tested separately; it is

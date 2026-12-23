@@ -264,3 +264,12 @@ on the legacy schema; then restore pre-routing transformations. See the
 [historic-event blockers](axon-framework-5-open-items.md)
 and ADR-035 in the source repository. In-memory aggregate tests and fresh
 projection databases do not exercise this storage contract.
+
+## Process-definition JSON read adapter
+
+An explicitly installed
+[process-definition compatibility decorator](axon-framework-5-process-definition-compatibility.md)
+now performs the old registration-name and missing/first-revision JSON conversion
+before handler routing. It preserves original read headers in stream context and
+leaves stored events unchanged. This restores one read path; it does not activate
+the disabled upcaster chain, support old XML or establish complete domain replay.

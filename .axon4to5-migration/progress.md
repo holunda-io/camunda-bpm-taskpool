@@ -14,9 +14,9 @@ upgrade. Do not resume from the original pending recipe queue.
 
 1. Rehearse the opt-in JSON token upgrade using the synthetic Axon 4 lab. Validate
    real deployment formats, checksum histories and event-source compatibility before rollout.
-2. Legacy storage mappings are implemented and verified (ADR-036). Next implement
-   pre-routing historic transformations retaining original type/version information,
-   then prove XML/JSON parity and domain aggregate replay before restoring upcasters.
+2. Legacy storage mappings and the process-definition JSON read boundary are
+   implemented (ADR-036/037). Next prove managed domain aggregate replay for this
+   path, then restore XML and the other historic transformations with fixture parity.
 3. Specify snapshot and DLQ requirements; neither is enabled by default in this follow-up.
 
 User-facing decisions and open questions:
@@ -64,7 +64,7 @@ integration reactor outcome is recorded separately below.
 | View API / client / simple view | 52 / 9 / 51 tests passed. |
 | JPA view | 27 unit tests and all 82 integration tests passed, including three revision-support cases and 25 task repository cases. |
 | Mongo view | 24 unit tests and 40 projection/repository integration tests passed after the JPA default and asynchronous capture fix. Store-instance position recovery is covered; existing-token cutover remains unproven. |
-| Liquibase | 28 unit tests and 21 integration tests passed across H2, MariaDB, PostgreSQL, SQL Server and Oracle, including the opt-in JSON token upgrade and native token reads. Strict schema-validation limits are documented separately. |
+| Liquibase | 29 unit tests and 26 integration tests passed across H2, MariaDB, PostgreSQL, SQL Server and Oracle, including the opt-in JSON token upgrade and native token reads. Strict schema-validation limits are documented separately. |
 | Engine-client | Six tests passed together, including both property-test contexts. |
 | Collector / engine support | 17 collector unit tests and two real Spring/Camunda smoke tests passed. |
 | Detekt | Changed-module checks recorded in the archive; starter module needed direct test-source CLI checking because its standard target had no main Kotlin directory. |
@@ -72,7 +72,8 @@ integration reactor outcome is recorded separately below.
 
 ## Deferred or unsupported
 
-- Upcasters and their tests remain commented out; historic XML/JSON transformations are unavailable.
+- The old upcaster chain/tests remain commented out. An opt-in process-definition
+  registration JSON read path is restored; XML and other families remain unavailable.
 - Mongo has an overridable JPA default; old Mongo token documents are not automatically read or migrated.
 - Read-only preflight and a restricted JSON token upgrade are implemented. Unsupported formats/types, deployment checksum variants and end-to-end cutover remain open.
 - Durable snapshot storage and Framework 4 snapshot compatibility have not been established; the default is in memory.
@@ -80,7 +81,7 @@ integration reactor outcome is recorded separately below.
 - First-event-only repository no longer provides its old read optimization and does not support strict deletion or snapshots.
 - Boot 4, licensed Axoniq modules, DCB/workflow redesign and automatic stored-data migration are outside the agreed implementation scope.
 
-Decisions are documented in ADR-011 through ADR-036. The open-items page is the
+Decisions are documented in ADR-011 through ADR-037. The open-items page is the
 consolidated deployment-facing inventory; this file records implementation and
 verification status. The historical archive preserves decisions and earlier
 failures without treating them as current blockers.
@@ -228,3 +229,35 @@ failures without treating them as current blockers.
   the current change has focused unit and five-database integration verification.
   Resources are not automatically activated. No deployment database was accessed;
   all new databases/data were disposable synthetic tests. Changes uncommitted.
+
+## Process-definition JSON read compatibility (2026-12-23)
+
+- Caller approved continuing with historic transformations. Added the explicit
+  ProcessDefinitionCompatibilityStorageEngine in polyflow-taskpool-event, with
+  compile-scoped Jackson core/databind/annotations. No automatic Spring bean.
+- It recognizes old-name native revision 0.0.0 and current-name 0.0.0/1, decodes
+  JSON using a copied application mapper and emits the current revision-two event.
+  Missing payload uses the domain VariableMap default; supplied maps retain values.
+  Original read MessageType is retained under a stream context ResourceKey.
+- Identifiers, timestamps and nullable metadata are retained. Native source and
+  tracking contexts are carried by Entry.map; read criteria expand aliases before
+  the native engine filters rows. Source strategy, position and writes are unchanged.
+- Unknown registration revisions, malformed/ambiguous historic JSON, unsupported
+  legacy formats and oversized historic payloads fail explicitly. Current revision
+  two and unrelated families pass through. The native sentinel does not reveal
+  whether the original database revision was null, empty or explicitly 0.0.0.
+- Native mapped-store tests exercise a real null-revision row, current-name filtered
+  source/stream, typed annotated-handler routing, provenance, consistency marker,
+  append/stale append, tracking resume and unchanged stored payload/metadata bytes.
+  All 26 Liquibase integration tests passed across five backends. Both modules'
+  Detekt checks passed. Final unit run: event module 15 passed; Liquibase 29 passed.
+- ADR-037 and the navigable process-definition compatibility guide cover activation
+  and mapper requirements. XML, other event families and managed domain aggregate
+  replay remain open. No old upcaster chain/test is re-enabled or counted as passing.
+- The earlier full reactor predates this adapter; current checks are the focused
+  dependency-reactor unit run and five-backend integration run. No deployment
+  database was accessed or changed; edits remain uncommitted.
+
+- Final logs: /tmp/polyflow-process-definition-unit-final.log,
+  /tmp/polyflow-process-definition-itests.log and /tmp/polyflow-process-definition-detekt.log.
+  Local documentation links resolve and git diff --check passes.

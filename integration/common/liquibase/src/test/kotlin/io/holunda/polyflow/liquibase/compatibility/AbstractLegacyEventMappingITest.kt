@@ -9,4 +9,9 @@ internal abstract class AbstractLegacyEventMappingITest(private val fixture: Abs
   fun `native engine uses mapped legacy rows and rejects stale appends`() = fixture.withApplication(CORE_DATABASE, "core") { jdbc ->
     LegacyEventMappingAssertions.verify(requireNotNull(jdbc.dataSource), db)
   }
+
+  @Test
+  fun `historic process definition routes to native handler after mapped read`() = fixture.withApplication(CORE_DATABASE, "core") { jdbc ->
+    LegacyEventMappingAssertions.verify(requireNotNull(jdbc.dataSource), db, compatibility = true)
+  }
 }
