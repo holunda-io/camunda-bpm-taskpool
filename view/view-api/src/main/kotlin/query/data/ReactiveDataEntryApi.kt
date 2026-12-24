@@ -1,7 +1,8 @@
 package io.holunda.polyflow.view.query.data
 
 import io.holunda.polyflow.view.DataEntry
-import org.axonframework.messaging.MetaData
+import org.axonframework.messaging.core.Metadata
+
 import java.util.concurrent.CompletableFuture
 
 /**
@@ -15,7 +16,7 @@ interface ReactiveDataEntryApi {
    * @param metaData metadata for the query, may be empty.
    * @return query result.
    */
-  fun query(query: DataEntryForIdentityQuery, metaData: MetaData = MetaData.emptyInstance()): CompletableFuture<DataEntry>
+  fun query(query: DataEntryForIdentityQuery, metaData: Metadata = Metadata.emptyInstance()): CompletableFuture<DataEntry>
 
   /**
    * Query data entries for type.
@@ -23,7 +24,7 @@ interface ReactiveDataEntryApi {
    * @param metaData metadata for the query, may be empty.
    * @return completable future with data entries.
    */
-  fun query(query: DataEntriesForDataEntryTypeQuery, metaData: MetaData = MetaData.emptyInstance()): CompletableFuture<DataEntriesQueryResult>
+  fun query(query: DataEntriesForDataEntryTypeQuery, metaData: Metadata = Metadata.emptyInstance()): CompletableFuture<DataEntriesQueryResult>
 
   /**
    * Query data entries for user.
@@ -31,7 +32,7 @@ interface ReactiveDataEntryApi {
    * @param metaData metadata for the query, may be empty.
    * @return completable future with data entries.
    */
-  fun query(query: DataEntriesForUserQuery, metaData: MetaData = MetaData.emptyInstance()): CompletableFuture<DataEntriesQueryResult>
+  fun query(query: DataEntriesForUserQuery, metaData: Metadata = Metadata.emptyInstance()): CompletableFuture<DataEntriesQueryResult>
 
   /**
    * Query data entries.
@@ -39,6 +40,6 @@ interface ReactiveDataEntryApi {
    * @param metaData meta of the query, may be empty.
    * @return query result as future.
    */
-  fun query(query: DataEntriesQuery, metaData: MetaData = MetaData.emptyInstance()): CompletableFuture<DataEntriesQueryResult>
+  fun query(query: DataEntriesQuery, metaData: Metadata = Metadata.emptyInstance()): CompletableFuture<DataEntriesQueryResult>
 
 }

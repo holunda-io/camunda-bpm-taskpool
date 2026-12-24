@@ -20,10 +20,10 @@ import io.holunda.polyflow.view.jpa.process.toProcessDefinition
 import io.holunda.polyflow.view.jpa.update.updateProcessDefinitionQuery
 import io.holunda.polyflow.view.query.process.ProcessDefinitionApi
 import io.holunda.polyflow.view.query.process.ProcessDefinitionsStartableByUserQuery
-import org.axonframework.config.ProcessingGroup
-import org.axonframework.eventhandling.EventHandler
-import org.axonframework.queryhandling.QueryHandler
-import org.axonframework.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.core.annotation.Namespace
+import org.axonframework.messaging.eventhandling.annotation.EventHandler
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.queryhandling.annotation.QueryHandler
 import org.springframework.stereotype.Component
 
 private val logger = KotlinLogging.logger {}
@@ -32,10 +32,9 @@ private val logger = KotlinLogging.logger {}
  * Implementation of the Polyflow Process Definition View API using JPA to create the persistence model.
  */
 @Component
-@ProcessingGroup(PROCESSING_GROUP)
+@Namespace(PROCESSING_GROUP)
 class JpaPolyflowViewProcessDefinitionService(
   val processDefinitionRepository: ProcessDefinitionRepository,
-  val queryUpdateEmitter: QueryUpdateEmitter,
   val polyflowJpaViewProperties: PolyflowJpaViewProperties,
   val objectMapper: ObjectMapper,
 ) : ProcessDefinitionApi {
@@ -58,41 +57,41 @@ class JpaPolyflowViewProcessDefinitionService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: ProcessDefinitionRegisteredEvent) {
+  fun on(event: ProcessDefinitionRegisteredEvent, queryUpdateEmitter: QueryUpdateEmitter) {
     if (isDisabledByProperty()) return
 
     val entity = processDefinitionRepository.save(
       event.toEntity(objectMapper)
     )
-    emitProcessDefinitionUpdate(entity)
+    emitProcessDefinitionUpdate(queryUpdateEmitter, entity)
   }
 
   /**
    * Stores the suspended lifecycle state.
    */
   @EventHandler
-  fun on(event: ProcessDefinitionSuspendedEvent) = setState(event.processDefinitionId, ProcessDefinitionState.SUSPENDED)
+  fun on(event: ProcessDefinitionSuspendedEvent, queryUpdateEmitter: QueryUpdateEmitter) = setState(event.processDefinitionId, ProcessDefinitionState.SUSPENDED, queryUpdateEmitter)
 
   /**
    * Stores the active lifecycle state.
    */
   @EventHandler
-  fun on(event: ProcessDefinitionActivatedEvent) = setState(event.processDefinitionId, ProcessDefinitionState.ACTIVE)
+  fun on(event: ProcessDefinitionActivatedEvent, queryUpdateEmitter: QueryUpdateEmitter) = setState(event.processDefinitionId, ProcessDefinitionState.ACTIVE, queryUpdateEmitter)
 
   /**
    * Deletes the unregistered definition projection.
    */
   @EventHandler
-  fun on(event: ProcessDefinitionUnregisteredEvent) { processDefinitionRepository.deleteById(event.processDefinitionId) }
+  fun on(event: ProcessDefinitionUnregisteredEvent, queryUpdateEmitter: QueryUpdateEmitter) { processDefinitionRepository.deleteById(event.processDefinitionId) }
 
-  private fun setState(id: String, state: ProcessDefinitionState) {
+  private fun setState(id: String, state: ProcessDefinitionState, queryUpdateEmitter: QueryUpdateEmitter) {
     processDefinitionRepository.findById(id).ifPresent { entity ->
       entity.state = state
-      emitProcessDefinitionUpdate(processDefinitionRepository.save(entity))
+      emitProcessDefinitionUpdate(queryUpdateEmitter, processDefinitionRepository.save(entity))
     }
   }
 
-  private fun emitProcessDefinitionUpdate(entity: ProcessDefinitionEntity) {
+  private fun emitProcessDefinitionUpdate(queryUpdateEmitter: QueryUpdateEmitter, entity: ProcessDefinitionEntity) {
     queryUpdateEmitter.updateProcessDefinitionQuery(entity.toProcessDefinition(objectMapper))
   }
 

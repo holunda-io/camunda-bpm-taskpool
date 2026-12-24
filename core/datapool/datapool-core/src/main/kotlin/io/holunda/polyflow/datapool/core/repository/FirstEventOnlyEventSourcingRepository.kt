@@ -1,67 +1,43 @@
 package io.holunda.polyflow.datapool.core.repository
 
-import org.axonframework.eventhandling.DomainEventMessage
-import org.axonframework.eventsourcing.AggregateDeletedException
-import org.axonframework.eventsourcing.EventSourcedAggregate
+import org.axonframework.eventsourcing.CriteriaResolver
 import org.axonframework.eventsourcing.EventSourcingRepository
-import org.axonframework.eventsourcing.SnapshotTriggerDefinition
-import org.axonframework.eventsourcing.eventstore.DomainEventStream
 import org.axonframework.eventsourcing.eventstore.EventStore
-import org.axonframework.modelling.command.AggregateNotFoundException
-import org.axonframework.modelling.command.RepositoryProvider
-import java.util.function.Predicate
-import java.util.stream.Stream
+import org.axonframework.eventsourcing.eventstore.SourcingCondition
+import org.axonframework.eventsourcing.eventstore.TagResolver
+import org.axonframework.eventsourcing.handler.EntityLifecycleHandler
+import org.axonframework.eventsourcing.handler.InitializingEntityEvolver
+import org.axonframework.eventsourcing.handler.SimpleEntityLifecycleHandler
+import org.axonframework.messaging.core.unitofwork.ProcessingContext
+import java.util.concurrent.CompletableFuture
 
 /**
- * Special repository for loading the aggregate which state is stored in the first event.
+ * Repository that reconstructs state from the first event without using snapshots.
+ * The source is consumed completely so the event store retains its concurrency boundary.
  */
-open class FirstEventOnlyEventSourcingRepository<T>(
-  private val internalBuilder: FirstEventOnlyEventSourcingRepositoryBuilder<T>
-) : EventSourcingRepository<T>(internalBuilder) {
+class FirstEventOnlyEventSourcingRepository<T : Any>(
+  entityType: Class<T>,
+  eventStore: EventStore,
+  criteriaResolver: CriteriaResolver<String>,
+  tagResolver: TagResolver,
+  evolver: InitializingEntityEvolver<String, T>
+) : EventSourcingRepository<String, T>(
+  String::class.java,
+  entityType,
+  firstEventLifecycle(eventStore, criteriaResolver, tagResolver, evolver)
+)
 
-  /**
-   * Static methods.
-   */
-  companion object {
-    /**
-     * Repository builder.
-     */
-    @JvmStatic
-    fun <T> builder(clazz: Class<T>): FirstEventOnlyEventSourcingRepositoryBuilder<T> = FirstEventOnlyEventSourcingRepositoryBuilder(clazz)
-  }
-
-  private val triggerDefinition: SnapshotTriggerDefinition = internalBuilder.internalSnapshotTriggerDefinition()
-  private val eventStore: EventStore = internalBuilder.internalEventStore()
-  private val repositoryProvider: RepositoryProvider? = internalBuilder.internalRepositoryProvider()
-  private val eventStreamFilter: Predicate<in DomainEventMessage<*>>? = internalBuilder.internalEventStreamFilter()
-
-
-  // the reason for this repository is NOT to initialize the state based on the entire stream of events
-  // this method is a 1:1 copy of the super method, avoiding the state initialization and reading the
-  // events, since the state of the Aggregate is its aggregate identifier only, which is already contained in the first event.
-  override fun doLoadWithLock(aggregateIdentifier: String, expectedVersion: Long?): EventSourcedAggregate<T> {
-    val trigger = triggerDefinition.prepareTrigger(aggregateFactory.aggregateType)
-    val eventStream: DomainEventStream = readEvents(aggregateIdentifier)
-    return if (!eventStream.hasNext()) {
-      throw AggregateNotFoundException(aggregateIdentifier, "The aggregate was not found in the event store")
-    } else {
-      val aggregate: EventSourcedAggregate<T> = EventSourcedAggregate.initialize(
-        aggregateFactory.createAggregateRoot(aggregateIdentifier, eventStream.peek()),
-        aggregateModel(), eventStore, repositoryProvider, trigger
-      )
-
-      // we tweak the stream to have one message (first one), but still have the correct index
-      val lastSequenceNumber = eventStore.lastSequenceNumberFor(aggregateIdentifier).orElse(0L)
-      val firstEventStream = DomainEventStream.of(Stream.of(eventStream.peek())) { lastSequenceNumber }
-      // still initialize the aggregate, but use only one event.
-      aggregate.initializeState(firstEventStream)
-      if (aggregate.isDeleted) {
-        throw AggregateDeletedException(aggregateIdentifier)
-      } else {
-        aggregate
-      }
-    }
+private fun <T : Any> firstEventLifecycle(
+  eventStore: EventStore,
+  criteriaResolver: CriteriaResolver<String>,
+  tagResolver: TagResolver,
+  evolver: InitializingEntityEvolver<String, T>
+): EntityLifecycleHandler<String, T> {
+  val delegate = SimpleEntityLifecycleHandler(eventStore, criteriaResolver, tagResolver, evolver)
+  return object : EntityLifecycleHandler<String, T> by delegate {
+    @Suppress("UNCHECKED_CAST")
+    override fun source(identifier: String, context: ProcessingContext): CompletableFuture<T> = eventStore.transaction(context)
+      .source(SourcingCondition.conditionFor(criteriaResolver.resolve(identifier, context)))
+      .reduce<T>(null) { entity, entry -> entity ?: evolver.evolve(identifier, null, entry.message(), context) } as CompletableFuture<T>
   }
 }
-
-

@@ -2,7 +2,7 @@ package io.holunda.polyflow.view.jpa
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import io.github.oshai.kotlinlogging.KotlinLogging
-import io.holixon.axon.gateway.query.RevisionValue
+import io.holunda.polyflow.view.query.RevisionValue
 import io.holunda.camunda.taskpool.api.task.*
 import io.holunda.polyflow.view.Task
 import io.holunda.polyflow.view.TaskWithDataEntries
@@ -23,11 +23,11 @@ import io.holunda.polyflow.view.jpa.task.TaskRepository.Companion.isAuthorizedFo
 import io.holunda.polyflow.view.jpa.update.updateTaskQuery
 import io.holunda.polyflow.view.query.PageableSortableQuery
 import io.holunda.polyflow.view.query.task.*
-import org.axonframework.config.ProcessingGroup
-import org.axonframework.eventhandling.EventHandler
-import org.axonframework.messaging.MetaData
-import org.axonframework.queryhandling.QueryHandler
-import org.axonframework.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.core.Metadata
+import org.axonframework.messaging.core.annotation.Namespace
+import org.axonframework.messaging.eventhandling.annotation.EventHandler
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.queryhandling.annotation.QueryHandler
 import org.springframework.data.jpa.domain.Specification
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Component
@@ -39,12 +39,11 @@ private val logger = KotlinLogging.logger {}
  * Implementation of the Polyflow Task View API using JPA to create the persistence model.
  */
 @Component
-@ProcessingGroup(PROCESSING_GROUP)
+@Namespace(PROCESSING_GROUP)
 class JpaPolyflowViewTaskService(
   val taskRepository: TaskRepository,
   val dataEntryRepository: DataEntryRepository,
   val objectMapper: ObjectMapper,
-  val queryUpdateEmitter: QueryUpdateEmitter,
   val polyflowJpaViewProperties: PolyflowJpaViewProperties
 ) : TaskApi {
 
@@ -317,7 +316,7 @@ class JpaPolyflowViewTaskService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: TaskCreatedEngineEvent, metaData: MetaData) {
+  fun on(event: TaskCreatedEngineEvent, metaData: Metadata, queryUpdateEmitter: QueryUpdateEmitter) {
     logger.debug { "Task created $event received" }
     if (isDisabledByProperty()) {
       return
@@ -334,11 +333,11 @@ class JpaPolyflowViewTaskService(
             polyflowJpaViewProperties.payloadAttributeColumnLength
           )
         )
-        emitTaskUpdate(updated)
+        emitTaskUpdate(queryUpdateEmitter, updated)
 
       }.ifPresent { entity ->
         logger.warn { "Will not create task '${event.id}' because it already exists in the database" }
-        emitTaskUpdate(entity)
+        emitTaskUpdate(queryUpdateEmitter, entity)
       }
   }
 
@@ -347,7 +346,7 @@ class JpaPolyflowViewTaskService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: TaskAssignedEngineEvent, metaData: MetaData) {
+  fun on(event: TaskAssignedEngineEvent, metaData: Metadata, queryUpdateEmitter: QueryUpdateEmitter) {
     logger.debug { "Task assigned $event received" }
     if (isDisabledByProperty()) {
       return
@@ -360,7 +359,7 @@ class JpaPolyflowViewTaskService(
       }.ifPresent { entity ->
         entity.assignee = event.assignee
         val updated = taskRepository.save(entity)
-        emitTaskUpdate(updated)
+        emitTaskUpdate(queryUpdateEmitter, updated)
       }
   }
 
@@ -369,7 +368,7 @@ class JpaPolyflowViewTaskService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: TaskCompletedEngineEvent, metaData: MetaData) {
+  fun on(event: TaskCompletedEngineEvent, metaData: Metadata, queryUpdateEmitter: QueryUpdateEmitter) {
     logger.debug { "Task completed $event received" }
     if (isDisabledByProperty()) {
       return
@@ -382,7 +381,7 @@ class JpaPolyflowViewTaskService(
       }
       .ifPresent { entity ->
         taskRepository.delete(entity)
-        emitTaskUpdate(entity, deleted = true)
+        emitTaskUpdate(queryUpdateEmitter, entity, deleted = true)
       }
   }
 
@@ -391,7 +390,7 @@ class JpaPolyflowViewTaskService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: TaskDeletedEngineEvent, metaData: MetaData) {
+  fun on(event: TaskDeletedEngineEvent, metaData: Metadata, queryUpdateEmitter: QueryUpdateEmitter) {
     logger.debug { "Task deleted $event received" }
     if (isDisabledByProperty()) {
       return
@@ -404,7 +403,7 @@ class JpaPolyflowViewTaskService(
       }
       .ifPresent { entity ->
         taskRepository.delete(entity)
-        emitTaskUpdate(entity, deleted = true)
+        emitTaskUpdate(queryUpdateEmitter, entity, deleted = true)
       }
   }
 
@@ -413,7 +412,7 @@ class JpaPolyflowViewTaskService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: TaskAttributeUpdatedEngineEvent, metaData: MetaData) {
+  fun on(event: TaskAttributeUpdatedEngineEvent, metaData: Metadata, queryUpdateEmitter: QueryUpdateEmitter) {
     logger.debug { "Task attributes updated $event received" }
     if (isDisabledByProperty()) {
       return
@@ -426,7 +425,7 @@ class JpaPolyflowViewTaskService(
       .ifPresent { entity ->
         entity.update(event, objectMapper, polyflowJpaViewProperties.payloadAttributeLevelLimit, polyflowJpaViewProperties.taskJsonPathFilters(), polyflowJpaViewProperties.payloadAttributeColumnLength)
         val updated = taskRepository.save(entity)
-        emitTaskUpdate(updated)
+        emitTaskUpdate(queryUpdateEmitter, updated)
       }
   }
 
@@ -435,7 +434,7 @@ class JpaPolyflowViewTaskService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: TaskCandidateGroupChanged, metaData: MetaData) {
+  fun on(event: TaskCandidateGroupChanged, metaData: Metadata, queryUpdateEmitter: QueryUpdateEmitter) {
     logger.debug { "Task candidate groups changed $event received" }
     if (isDisabledByProperty()) {
       return
@@ -451,7 +450,7 @@ class JpaPolyflowViewTaskService(
           CamundaTaskEventType.CANDIDATE_GROUP_DELETE -> entity.authorizedPrincipals.remove(group(event.groupId).toString())
         }
         val updated = taskRepository.save(entity)
-        emitTaskUpdate(updated)
+        emitTaskUpdate(queryUpdateEmitter, updated)
       }
   }
 
@@ -460,7 +459,7 @@ class JpaPolyflowViewTaskService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: TaskCandidateUserChanged, metaData: MetaData) {
+  fun on(event: TaskCandidateUserChanged, metaData: Metadata, queryUpdateEmitter: QueryUpdateEmitter) {
     logger.debug { "Task user groups changed $event received" }
     if (isDisabledByProperty()) {
       return
@@ -479,14 +478,14 @@ class JpaPolyflowViewTaskService(
         }
 
         val updated = taskRepository.save(entity)
-        emitTaskUpdate(updated)
+        emitTaskUpdate(queryUpdateEmitter, updated)
       }
   }
 
   private fun getMaxRevision(elementRevisions: List<Long>): RevisionValue =
     elementRevisions.maxByOrNull { it }?.let { RevisionValue(it) } ?: RevisionValue.NO_REVISION
 
-  private fun emitTaskUpdate(entity: TaskEntity, deleted: Boolean = false) {
+  private fun emitTaskUpdate(queryUpdateEmitter: QueryUpdateEmitter, entity: TaskEntity, deleted: Boolean = false) {
     queryUpdateEmitter.updateTaskQuery(
       TaskWithDataEntries(task = entity.toTask(objectMapper, deleted), dataEntries = listOf()) // FIXME
     )

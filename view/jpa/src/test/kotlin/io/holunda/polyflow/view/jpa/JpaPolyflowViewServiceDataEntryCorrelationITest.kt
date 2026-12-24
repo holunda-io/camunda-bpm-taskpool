@@ -11,7 +11,7 @@ import io.holunda.camunda.variable.serializer.serialize
 import io.holunda.polyflow.view.jpa.itest.TestApplication
 import io.holunda.polyflow.view.query.data.DataEntriesQuery
 import org.assertj.core.api.Assertions.assertThat
-import org.axonframework.messaging.MetaData
+import org.axonframework.messaging.core.Metadata
 import org.camunda.bpm.engine.variable.Variables
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -78,8 +78,9 @@ internal class JpaPolyflowViewServiceDataEntryCorrelationITest {
           logNotes = "Created the entry"
         )
       ),
-      metaData = MetaData.emptyInstance(),
-      eventTimestamp = now
+      metaData = Metadata.emptyInstance(),
+      eventTimestamp = now,
+      queryUpdateEmitter = org.mockito.kotlin.mock()
     )
 
 
@@ -104,8 +105,9 @@ internal class JpaPolyflowViewServiceDataEntryCorrelationITest {
         ),
         correlations = Variables.createVariables().addCorrelation("io.polyflow.test", id1)
       ),
-      metaData = MetaData.emptyInstance(),
-      eventTimestamp = now
+      metaData = Metadata.emptyInstance(),
+      eventTimestamp = now,
+      queryUpdateEmitter = org.mockito.kotlin.mock()
     )
   }
 
@@ -122,7 +124,7 @@ internal class JpaPolyflowViewServiceDataEntryCorrelationITest {
       DataEntriesQuery(filters = listOf("key-int=1")) // key-int 1 is an attribute of data entry 1
     )
 
-    assertThat(result.payload.elements.map { it.entryId }).containsExactlyInAnyOrder(id2, id1) // id2 is found by correlation to id1, due to property
+    assertThat(result.requiredPayload<io.holunda.polyflow.view.query.data.DataEntriesQueryResult>().elements.map { it.entryId }).containsExactlyInAnyOrder(id2, id1) // id2 is found by correlation to id1, due to property
   }
 
   data class QueryUpdate<E>(val queryType: Class<E>, val predicate: Predicate<E>, val update: Any)

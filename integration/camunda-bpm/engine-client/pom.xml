@@ -24,7 +24,7 @@
     </dependency>
 
     <dependency>
-      <groupId>org.axonframework</groupId>
+      <groupId>org.axonframework.extensions.spring</groupId>
       <artifactId>axon-spring-boot-starter</artifactId>
       <exclusions>
         <exclusion>

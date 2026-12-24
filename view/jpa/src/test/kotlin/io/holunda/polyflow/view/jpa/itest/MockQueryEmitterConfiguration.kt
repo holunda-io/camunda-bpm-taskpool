@@ -1,6 +1,6 @@
 package io.holunda.polyflow.view.jpa.itest
 
-import org.axonframework.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
 import org.mockito.Mockito
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration

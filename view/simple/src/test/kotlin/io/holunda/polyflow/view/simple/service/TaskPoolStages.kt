@@ -10,7 +10,7 @@ import io.holunda.polyflow.view.query.task.*
 import io.toolisticon.testing.jgiven.JGivenKotlinStage
 import io.toolisticon.testing.jgiven.step
 import org.assertj.core.api.Assertions.assertThat
-import org.axonframework.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
 import org.camunda.bpm.engine.variable.VariableMap
 import org.camunda.bpm.engine.variable.Variables.createVariables
 import org.mockito.Mockito

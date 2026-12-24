@@ -1,9 +1,12 @@
 package io.holunda.polyflow.taskpool.core.process
 
 import io.holunda.camunda.taskpool.api.process.variable.ChangeProcessVariablesForExecutionCommand
-import org.axonframework.commandhandling.CommandHandler
-import org.axonframework.eventsourcing.EventSourcingRepository
-import org.springframework.context.annotation.Lazy
+import org.axonframework.modelling.StateManager
+import org.axonframework.modelling.repository.Repository
+import org.axonframework.messaging.core.unitofwork.ProcessingContext
+import org.axonframework.messaging.eventhandling.gateway.EventAppender
+import java.util.concurrent.CompletableFuture
+import org.axonframework.messaging.commandhandling.annotation.CommandHandler
 import org.springframework.stereotype.Component
 
 /**
@@ -11,17 +14,18 @@ import org.springframework.stereotype.Component
  */
 @Component
 class ProcessInstanceVariablesChangeHandler(
-  @Lazy
-  val eventSourcingRepository: EventSourcingRepository<ProcessInstanceAggregate>
+  private val stateManager: StateManager
 ) {
 
   /**
    * Update variables on existing instance aggregate or create a new one, if missed.
    */
   @CommandHandler
-  fun update(command: ChangeProcessVariablesForExecutionCommand) {
-    eventSourcingRepository.loadOrCreate(command.sourceReference.instanceId) { ProcessInstanceAggregate() }
-      .execute { it.changeVariables(command) }
+  fun update(command: ChangeProcessVariablesForExecutionCommand, context: ProcessingContext, eventAppender: EventAppender): CompletableFuture<Void> {
+    val repository = stateManager.repository(ProcessInstanceAggregate::class.java, String::class.java)
+      as Repository.LifecycleManagement<String, ProcessInstanceAggregate>
+    return repository.loadOrCreate(command.sourceReference.instanceId, context)
+      .thenAccept { (it.entity() ?: ProcessInstanceAggregate()).changeVariables(command, eventAppender) }
   }
 
 }

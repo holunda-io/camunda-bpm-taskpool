@@ -21,12 +21,11 @@ import io.toolisticon.testing.jgiven.step
 import org.assertj.core.api.Assertions.assertThat
 import org.awaitility.Awaitility
 import org.awaitility.core.ConditionTimeoutException
-import org.axonframework.messaging.MetaData
-import org.axonframework.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.core.Metadata
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
 import org.camunda.bpm.engine.variable.VariableMap
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.atLeast
-import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.verify
 import org.springframework.beans.factory.annotation.Autowired
 import java.util.concurrent.TimeUnit
@@ -47,28 +46,31 @@ abstract class PolyflowStage<SELF : PolyflowStage<SELF>> : Stage<SELF>() {
   @ScenarioState
   var emittedQueryUpdates: List<QueryUpdate<Any>> = listOf()
 
+  @ScenarioState
+  var capturedQueryUpdateCount: Int = 0
+
   fun task_created_event_is_received(event: TaskCreatedEngineEvent) = step {
-    service.on(event, MetaData.emptyInstance())
+    service.on(event, Metadata.emptyInstance())
   }
 
   fun task_assign_event_is_received(event: TaskAssignedEngineEvent) = step {
-    service.on(event, MetaData.emptyInstance())
+    service.on(event, Metadata.emptyInstance())
   }
 
   fun task_attributes_update_event_is_received(event: TaskAttributeUpdatedEngineEvent) = step {
-    service.on(event, MetaData.emptyInstance())
+    service.on(event, Metadata.emptyInstance())
   }
 
   fun task_candidate_group_changed_event_is_received(event: TaskCandidateGroupChanged) = step {
-    service.on(event, MetaData.emptyInstance())
+    service.on(event, Metadata.emptyInstance())
   }
 
   fun task_candidate_user_changed_event_is_received(event: TaskCandidateUserChanged) = step {
-    service.on(event, MetaData.emptyInstance())
+    service.on(event, Metadata.emptyInstance())
   }
 
   open fun task_deleted_event_is_received(event: TaskDeletedEngineEvent) = step {
-    service.on(event, MetaData.emptyInstance())
+    service.on(event, Metadata.emptyInstance())
   }
 
   fun time_passes_until_query_update_is_emitted(queryType: Class<out Any> = Object::class.java) = step {
@@ -83,19 +85,19 @@ abstract class PolyflowStage<SELF : PolyflowStage<SELF>> : Stage<SELF>() {
   }
 
   fun data_entry_created_event_is_received(event: DataEntryCreatedEvent) = step {
-    service.on(event, MetaData.emptyInstance())
+    service.on(event, Metadata.emptyInstance())
   }
 
   fun data_entry_updated_event_is_received(event: DataEntryUpdatedEvent) = step {
-    service.on(event, MetaData.emptyInstance())
+    service.on(event, Metadata.emptyInstance())
   }
 
   fun data_entry_deleted_event_is_received(event: DataEntryDeletedEvent) = step {
-    service.on(event, MetaData.emptyInstance())
+    service.on(event, Metadata.emptyInstance())
   }
 
   fun data_entry_anonymized_event_is_received(event: DataEntryAnonymizedEvent) = step {
-    service.on(event, MetaData.emptyInstance())
+    service.on(event, Metadata.emptyInstance())
   }
 
   protected fun captureEmittedQueryUpdates(): List<QueryUpdate<Any>> {
@@ -103,7 +105,6 @@ abstract class PolyflowStage<SELF : PolyflowStage<SELF>> : Stage<SELF>() {
     val predicateCaptor = argumentCaptor<Predicate<Any>>()
     val updateCaptor = argumentCaptor<Any>()
     verify(queryUpdateEmitter, atLeast(0)).emit(queryTypeCaptor.capture(), predicateCaptor.capture(), updateCaptor.capture())
-    clearInvocations(queryUpdateEmitter)
 
     val foundUpdates = queryTypeCaptor.allValues
       .zip(predicateCaptor.allValues)
@@ -111,8 +112,10 @@ abstract class PolyflowStage<SELF : PolyflowStage<SELF>> : Stage<SELF>() {
         QueryUpdate(queryType, predicate, update)
       }
 
-    emittedQueryUpdates = emittedQueryUpdates + foundUpdates
-    return foundUpdates
+    val newUpdates = foundUpdates.drop(capturedQueryUpdateCount)
+    capturedQueryUpdateCount = foundUpdates.size
+    emittedQueryUpdates = emittedQueryUpdates + newUpdates
+    return newUpdates
   }
 
   data class QueryUpdate<E>(val queryType: Class<E>, val predicate: Predicate<E>, val update: Any)
@@ -229,17 +232,19 @@ class PolyflowThenStage<SELF : PolyflowThenStage<SELF>> : PolyflowStage<SELF>() 
 
   @As("the following query updates have been emitted for query \$query: \$updates")
   fun <T : Any> query_updates_have_been_emitted(query: T, vararg updates: Any) = step {
-    captureEmittedQueryUpdates()
+    Awaitility.await().atMost(10, TimeUnit.SECONDS).untilAsserted {
+      captureEmittedQueryUpdates()
 
-    val captured = emittedQueryUpdates
-      .filter { it.queryType == query::class.java }
-      .filter { it.predicate.test(query) }
-      .map { it.update }
+      val captured = emittedQueryUpdates
+        .filter { it.queryType == query::class.java }
+        .filter { it.predicate.test(query) }
+        .map { it.update }
 
-    assertThat(captured)
-      .`as`("Query updates for query $query")
-      .usingRecursiveFieldByFieldElementComparatorIgnoringFields("payload", "correlation")
-      .contains(*updates)
+      assertThat(captured)
+        .`as`("Query updates for query $query")
+        .usingRecursiveFieldByFieldElementComparatorIgnoringFields("payload", "correlation")
+        .contains(*updates)
+    }
   }
 
   fun task_is_not_found_for_user(taskId: String, assignee: String) = step {

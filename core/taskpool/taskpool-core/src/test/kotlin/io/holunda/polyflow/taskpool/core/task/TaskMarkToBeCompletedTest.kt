@@ -3,7 +3,9 @@ package io.holunda.polyflow.taskpool.core.task
 import io.holunda.camunda.taskpool.api.business.addCorrelation
 import io.holunda.camunda.taskpool.api.business.newCorrelations
 import io.holunda.camunda.taskpool.api.task.*
-import org.axonframework.test.aggregate.AggregateTestFixture
+import org.axonframework.eventsourcing.configuration.EventSourcedEntityModule
+import org.axonframework.eventsourcing.configuration.EventSourcingConfigurer
+import org.axonframework.test.fixture.AxonTestFixture
 import org.camunda.bpm.engine.variable.Variables
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -11,7 +13,7 @@ import java.util.*
 
 class TaskMarkToBeCompletedTest {
 
-  private val fixture: AggregateTestFixture<TaskAggregate> = AggregateTestFixture(TaskAggregate::class.java)
+  private val fixture: AxonTestFixture = AxonTestFixture.with(EventSourcingConfigurer.create().registerEntity(EventSourcedEntityModule.autodetected(String::class.java, TaskAggregate::class.java)))
   private lateinit var now: Date
   private lateinit var assigned: TaskCreatedEngineEvent
   private lateinit var unassigned: TaskCreatedEngineEvent
@@ -97,16 +99,17 @@ class TaskMarkToBeCompletedTest {
     val completionPayload = Variables.createVariables().putValueTyped("user-input", Variables.stringValue("whatever"))
 
     fixture
-      .given(assigned)
-      .`when`(
+      .given()
+      .events(assigned)
+      .`when`()
+      .command(
         CompleteInteractionTaskCommand(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo",
           payload = completionPayload,
           assignee = "gonzo"
-        )
-      ).expectEvents(
+        )).then().events(
         TaskUnclaimedEvent(
           id = "4711",
           sourceReference = processReference,
@@ -126,8 +129,7 @@ class TaskMarkToBeCompletedTest {
           taskDefinitionKey = "foo",
           payload = completionPayload,
           formKey = "some"
-        )
-      )
+        ))
   }
 
   @Test
@@ -136,24 +138,24 @@ class TaskMarkToBeCompletedTest {
     val completionPayload = Variables.createVariables().putValueTyped("user-input", Variables.stringValue("whatever"))
 
     fixture
-      .given(assigned)
-      .`when`(
+      .given()
+      .events(assigned)
+      .`when`()
+      .command(
         CompleteInteractionTaskCommand(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo",
           payload = completionPayload,
           assignee = null
-        )
-      ).expectEvents(
+        )).then().events(
         TaskToBeCompletedEvent(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo",
           payload = completionPayload,
           formKey = "some"
-        )
-      )
+        ))
   }
 
   @Test
@@ -162,16 +164,17 @@ class TaskMarkToBeCompletedTest {
     val completionPayload = Variables.createVariables().putValueTyped("user-input", Variables.stringValue("whatever"))
 
     fixture
-      .given(unassigned)
-      .`when`(
+      .given()
+      .events(unassigned)
+      .`when`()
+      .command(
         CompleteInteractionTaskCommand(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo",
           payload = completionPayload,
           assignee = "gonzo"
-        )
-      ).expectEvents(
+        )).then().events(
         TaskClaimedEvent(
           id = "4711",
           sourceReference = processReference,
@@ -185,8 +188,7 @@ class TaskMarkToBeCompletedTest {
           taskDefinitionKey = "foo",
           payload = completionPayload,
           formKey = "some"
-        )
-      )
+        ))
   }
 
   @Test
@@ -195,24 +197,24 @@ class TaskMarkToBeCompletedTest {
     val completionPayload = Variables.createVariables().putValueTyped("user-input", Variables.stringValue("whatever"))
 
     fixture
-      .given(assigned)
-      .`when`(
+      .given()
+      .events(assigned)
+      .`when`()
+      .command(
         CompleteInteractionTaskCommand(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo",
           payload = completionPayload,
           assignee = "kermit"
-        )
-      ).expectEvents(
+        )).then().events(
         TaskToBeCompletedEvent(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo",
           payload = completionPayload,
           formKey = "some"
-        )
-      )
+        ))
   }
 
   @Test
@@ -221,24 +223,24 @@ class TaskMarkToBeCompletedTest {
     val completionPayload = Variables.createVariables().putValueTyped("user-input", Variables.stringValue("whatever"))
 
     fixture
-      .given(unassigned)
-      .`when`(
+      .given()
+      .events(unassigned)
+      .`when`()
+      .command(
         CompleteInteractionTaskCommand(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo",
           payload = completionPayload,
           assignee = null
-        )
-      ).expectEvents(
+        )).then().events(
         TaskToBeCompletedEvent(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo",
           payload = completionPayload,
           formKey = "some"
-        )
-      )
+        ))
   }
 
 
@@ -248,17 +250,19 @@ class TaskMarkToBeCompletedTest {
     val completionPayload = Variables.createVariables().putValueTyped("user-input", Variables.stringValue("whatever"))
 
     fixture
-      .given(assigned, deleted)
-      .`when`(
+      .given()
+      .events(assigned, deleted)
+      .`when`()
+      .command(
         CompleteInteractionTaskCommand(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo",
           payload = completionPayload,
           assignee = "gonzo"
-        )
-      )
-      .expectNoEvents()
+        ))
+      .then()
+      .noEvents()
   }
 
   @Test
@@ -267,17 +271,19 @@ class TaskMarkToBeCompletedTest {
     val completionPayload = Variables.createVariables().putValueTyped("user-input", Variables.stringValue("whatever"))
 
     fixture
-      .given(assigned, completed)
-      .`when`(
+      .given()
+      .events(assigned, completed)
+      .`when`()
+      .command(
         CompleteInteractionTaskCommand(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo",
           payload = completionPayload,
           assignee = "gonzo"
-        )
-      )
-      .expectNoEvents()
+        ))
+      .then()
+      .noEvents()
   }
 
 }

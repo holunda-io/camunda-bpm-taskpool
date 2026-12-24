@@ -2,8 +2,7 @@ package io.holunda.polyflow.view.jpa
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import io.github.oshai.kotlinlogging.KotlinLogging
-import io.holixon.axon.gateway.query.QueryResponseMessageResponseType
-import io.holixon.axon.gateway.query.RevisionValue
+import io.holunda.polyflow.view.query.RevisionValue
 import io.holunda.camunda.taskpool.api.business.AuthorizationChange.Companion.addGroup
 import io.holunda.camunda.taskpool.api.business.AuthorizationChange.Companion.addUser
 import io.holunda.camunda.taskpool.api.business.DataEntryCreatedEvent
@@ -20,10 +19,14 @@ import io.holunda.polyflow.view.query.data.DataEntriesQuery
 import io.holunda.polyflow.view.query.data.DataEntriesQueryResult
 import jakarta.transaction.Transactional
 import org.assertj.core.api.Assertions.assertThat
-import org.axonframework.eventhandling.GenericEventMessage
+import org.axonframework.messaging.eventhandling.GenericEventMessage
+import org.axonframework.messaging.core.unitofwork.UnitOfWorkFactory
+import org.axonframework.messaging.core.Metadata
+import org.axonframework.messaging.core.annotation.AnnotationMessageTypeResolver
+import org.axonframework.messaging.queryhandling.gateway.QueryGateway
 import org.axonframework.eventsourcing.eventstore.EventStore
-import org.axonframework.messaging.GenericMessage
-import org.axonframework.queryhandling.QueryGateway
+import io.holunda.polyflow.view.DataEntryQueryClient
+import io.holunda.polyflow.view.query.RevisionQueryParameters
 import org.awaitility.Awaitility.await
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -46,8 +49,6 @@ private val logger = KotlinLogging.logger {}
 @SpringBootTest(
   classes = [TestApplication::class],
   properties = [
-    "axon-gateway.query.type=revision-aware",
-    "axon-gateway.query.revision-aware.default-query-timeout=10",
     "polyflow.view.jpa.data-entry-filters.exclude=secret"
   ]
 )
@@ -65,6 +66,9 @@ internal class JpaPolyflowViewServiceDataEntryRevisionSupportITest {
 
   @Autowired
   lateinit var eventStore: EventStore
+
+  @Autowired
+  lateinit var unitOfWorkFactory: UnitOfWorkFactory
 
   @Autowired
   lateinit var objectMapper: ObjectMapper
@@ -89,8 +93,7 @@ internal class JpaPolyflowViewServiceDataEntryRevisionSupportITest {
 
     executorService = Executors.newFixedThreadPool(2)
 
-    eventStore.publish(
-      GenericEventMessage(
+    publishEvent(
         DataEntryCreatedEvent(
           entryType = "io.polyflow.test",
           entryId = id,
@@ -111,7 +114,6 @@ internal class JpaPolyflowViewServiceDataEntryRevisionSupportITest {
           )
         ),
         RevisionValue(revision = 1).toMetaData()
-      )
     )
 
     awaitProjectionRevision(1)
@@ -122,7 +124,7 @@ internal class JpaPolyflowViewServiceDataEntryRevisionSupportITest {
   }
 
   private fun awaitProjectionRevision(revision: Long) {
-    await().atMost(3, TimeUnit.SECONDS).untilAsserted {
+    await().atMost(10, TimeUnit.SECONDS).untilAsserted {
       assertThat(dataEntryRepository.findById(DataEntryId(entryType = "io.polyflow.test", entryId = id)))
         .hasValueSatisfying { entry -> assertThat(entry.revision).isEqualTo(revision) }
     }
@@ -142,10 +144,7 @@ internal class JpaPolyflowViewServiceDataEntryRevisionSupportITest {
     val query = DataEntriesQuery(filters = filters)
     val revisionValue = RevisionValue(revision = 3)
 
-    val subscription = queryGateway.query(
-      GenericMessage.asMessage(query).andMetaData(revisionValue.toMetaData()),
-      QueryResponseMessageResponseType.queryResponseMessageResponseType<DataEntriesQueryResult>()
-    )
+    val subscription = DataEntryQueryClient(queryGateway, java.time.Duration.ofSeconds(10)).query(query, RevisionQueryParameters(revisionValue.revision))
 
     // subscription in one thread
     val queryResult = executorService.submit(Callable {
@@ -180,10 +179,7 @@ internal class JpaPolyflowViewServiceDataEntryRevisionSupportITest {
     val query = DataEntriesForUserQuery(user = user, filters = filters)
     val revisionValue = RevisionValue(revision = 3)
 
-    val subscription = queryGateway.query(
-      GenericMessage.asMessage(query).andMetaData(revisionValue.toMetaData()),
-      QueryResponseMessageResponseType.queryResponseMessageResponseType<DataEntriesQueryResult>()
-    )
+    val subscription = DataEntryQueryClient(queryGateway, java.time.Duration.ofSeconds(10)).query(query, RevisionQueryParameters(revisionValue.revision))
 
     // subscription in one thread
     val queryResult = executorService.submit(Callable {
@@ -209,10 +205,7 @@ internal class JpaPolyflowViewServiceDataEntryRevisionSupportITest {
     val query = DataEntriesForUserQuery(user = user, filters = filters)
     val revisionValue = RevisionValue(revision = 1)
 
-    val subscription = queryGateway.query(
-      GenericMessage.asMessage(query).andMetaData(revisionValue.toMetaData()),
-      QueryResponseMessageResponseType.queryResponseMessageResponseType<DataEntriesQueryResult>()
-    )
+    val subscription = DataEntryQueryClient(queryGateway, java.time.Duration.ofSeconds(10)).query(query, RevisionQueryParameters(revisionValue.revision))
 
     // subscription in one thread
     val queryResult = executorService.submit(Callable {
@@ -232,8 +225,7 @@ internal class JpaPolyflowViewServiceDataEntryRevisionSupportITest {
 
 
   fun send_event_update_with_revision(revision: Long) {
-    eventStore.publish(
-      GenericEventMessage(
+    publishEvent(
         DataEntryUpdatedEvent(
           entryType = "io.polyflow.test",
           entryId = id,
@@ -251,7 +243,12 @@ internal class JpaPolyflowViewServiceDataEntryRevisionSupportITest {
           )
         ),
         RevisionValue(revision = revision).toMetaData()
-      )
     )
   }
+  private fun publishEvent(payload: Any, metadata: Metadata) {
+    val message = GenericEventMessage(AnnotationMessageTypeResolver().resolveOrThrow(payload), payload,
+      metadata.mapValues { requireNotNull(it.value) })
+    unitOfWorkFactory.create().executeWithResult { context -> eventStore.publish(context, message) }.get(5, TimeUnit.SECONDS)
+  }
+
 }

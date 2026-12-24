@@ -87,7 +87,7 @@ data class ClearDeletedDocuments(
  */
 data class Indexes(
   /**
-   * Controls the index of the token store.
+   * Legacy Mongo token-store index setting. The application-provided native token store manages its own indexes.
    */
   val tokenStore: Boolean = true
 )

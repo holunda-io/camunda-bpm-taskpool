@@ -1,10 +1,9 @@
 package io.holunda.polyflow.datapool.core
 
 import org.assertj.core.api.Assertions.assertThat
-import org.axonframework.eventsourcing.Snapshotter
 import org.axonframework.eventsourcing.eventstore.EventStore
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.mockito.kotlin.mock
 import org.springframework.boot.context.annotation.UserConfigurations
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
@@ -77,7 +76,7 @@ internal class DataPoolCoreDeletionStrategyConfigurationTest {
       .withPropertyValues(
         "polyflow.core.data-entry.deletion-strategy=hugo"
       ).run {
-        assertThrows<IllegalStateException> { it.getBean(DataPoolProperties::class.java) }
+        assertThatThrownBy { it.getBean(DataPoolProperties::class.java) }.isInstanceOf(IllegalStateException::class.java)
       }
   }
 
@@ -86,7 +85,5 @@ internal class DataPoolCoreDeletionStrategyConfigurationTest {
     @Bean
     fun eventStore(): EventStore = mock()
 
-    @Bean
-    fun snapshotter(): Snapshotter = mock()
   }
 }

@@ -6,8 +6,11 @@ import io.holunda.polyflow.bus.jackson.configurePolyflowJacksonObjectMapper
 import io.holunda.polyflow.datapool.core.DeletionStrategy
 import io.holunda.polyflow.datapool.core.configurePolyflowJacksonObjectMapperForDatapool
 import org.assertj.core.api.Assertions.assertThat
-import org.axonframework.eventsourcing.AggregateDeletedException
-import org.axonframework.test.aggregate.AggregateTestFixture
+import org.axonframework.modelling.repository.EntityNotFoundException
+import org.junit.jupiter.api.AfterEach
+import org.axonframework.eventsourcing.configuration.EventSourcedEntityModule
+import org.axonframework.eventsourcing.configuration.EventSourcingConfigurer
+import org.axonframework.test.fixture.AxonTestFixture
 import org.camunda.bpm.engine.variable.Variables
 import org.junit.jupiter.api.Test
 import java.time.OffsetDateTime
@@ -15,7 +18,18 @@ import java.util.*
 
 class DataEntryAggregateTest {
 
-  private val fixture = AggregateTestFixture(DataEntryAggregate::class.java)
+  private lateinit var activeFixture: AxonTestFixture
+
+  private fun fixture(policy: DeletionStrategy = LAX_POLICY): AxonTestFixture = AxonTestFixture.with(
+    EventSourcingConfigurer.create()
+      .componentRegistry { registry -> registry.registerComponent(DeletionStrategy::class.java) { policy } }
+      .registerEntity(EventSourcedEntityModule.autodetected(String::class.java, DataEntryAggregate::class.java))
+  ).also { activeFixture = it }
+
+  @AfterEach
+  fun stopFixture() {
+    if (::activeFixture.isInitialized) activeFixture.stop()
+  }
 
   companion object {
     val LAX_POLICY = object : DeletionStrategy {
@@ -41,10 +55,13 @@ class DataEntryAggregateTest {
       )
     )
 
-    fixture
-      .givenNoPriorActivity()
-      .`when`(command)
-      .expectEvents(
+    fixture()
+      .given()
+      .noPriorActivity()
+      .`when`()
+      .command(command)
+      .then()
+      .events(
         DataEntryCreatedEvent(
           entryId = command.dataEntryChange.entryId,
           entryType = command.dataEntryChange.entryType,
@@ -58,8 +75,7 @@ class DataEntryAggregateTest {
           createModification = command.dataEntryChange.modification,
           authorizations = command.dataEntryChange.authorizationChanges,
           formKey = command.dataEntryChange.formKey
-        )
-      )
+        ))
   }
 
   @Test
@@ -76,9 +92,9 @@ class DataEntryAggregateTest {
         correlations = newCorrelations()
       )
     )
-    fixture
-      .registerInjectableResource(LAX_POLICY)
-      .given(
+    fixture(LAX_POLICY)
+      .given()
+      .events(
         DataEntryCreatedEvent(
           entryId = command.dataEntryChange.entryId,
           entryType = command.dataEntryChange.entryType,
@@ -92,10 +108,11 @@ class DataEntryAggregateTest {
           createModification = command.dataEntryChange.modification,
           authorizations = command.dataEntryChange.authorizationChanges,
           formKey = command.dataEntryChange.formKey
-        )
-      )
-      .`when`(command)
-      .expectEvents(
+        ))
+      .`when`()
+      .command(command)
+      .then()
+      .events(
         DataEntryUpdatedEvent(
           entryId = command.dataEntryChange.entryId,
           entryType = command.dataEntryChange.entryType,
@@ -109,8 +126,7 @@ class DataEntryAggregateTest {
           updateModification = command.dataEntryChange.modification,
           authorizations = command.dataEntryChange.authorizationChanges,
           formKey = command.dataEntryChange.formKey
-        )
-      )
+        ))
   }
 
   @Test
@@ -133,9 +149,9 @@ class DataEntryAggregateTest {
       state = ProcessingType.DELETED.of("deleted as irrelevant")
     )
 
-    fixture
-      .registerInjectableResource(LAX_POLICY)
-      .given(
+    fixture(LAX_POLICY)
+      .given()
+      .events(
         DataEntryCreatedEvent(
           entryId = dataEntryChange.entryId,
           entryType = dataEntryChange.entryType,
@@ -149,17 +165,17 @@ class DataEntryAggregateTest {
           createModification = dataEntryChange.modification,
           authorizations = dataEntryChange.authorizationChanges,
           formKey = dataEntryChange.formKey
-        )
-      )
-      .`when`(command)
-      .expectEvents(
+        ))
+      .`when`()
+      .command(command)
+      .then()
+      .events(
         DataEntryDeletedEvent(
           entryId = command.entryId,
           entryType = command.entryType,
           deleteModification = command.modification,
           state = command.state
-        )
-      )
+        ))
   }
 
   @Test
@@ -183,9 +199,9 @@ class DataEntryAggregateTest {
       anonymizeModification = Modification(OffsetDateTime.now(), "kermit", "kermit decided to anonymize", logNotes = "Let us anonymize this item")
     )
 
-    fixture
-      .registerInjectableResource(LAX_POLICY)
-      .given(
+    fixture(LAX_POLICY)
+      .given()
+      .events(
         DataEntryCreatedEvent(
           entryId = dataEntryChange.entryId,
           entryType = dataEntryChange.entryType,
@@ -199,18 +215,18 @@ class DataEntryAggregateTest {
           createModification = dataEntryChange.modification,
           authorizations = dataEntryChange.authorizationChanges,
           formKey = dataEntryChange.formKey
-        )
-      )
-      .`when`(command)
-      .expectEvents(
+        ))
+      .`when`()
+      .command(command)
+      .then()
+      .events(
         DataEntryAnonymizedEvent(
           entryId = command.entryId,
           entryType = command.entryType,
           anonymizedUsername = command.anonymizedUsername,
           excludedUsernames = command.excludedUsernames,
           anonymizeModification = command.anonymizeModification,
-        )
-      )
+        ))
   }
 
   @Test
@@ -241,9 +257,9 @@ class DataEntryAggregateTest {
       anonymizeModification = Modification(OffsetDateTime.now(), "kermit", "kermit decided to anonymize", logNotes = "Let us anonymize this item")
     )
 
-    fixture
-      .registerInjectableResource(STRICT_POLICY)
-      .given(
+    fixture(STRICT_POLICY)
+      .given()
+      .events(
         DataEntryCreatedEvent(
           entryId = dataEntryChange.entryId,
           entryType = dataEntryChange.entryType,
@@ -263,10 +279,11 @@ class DataEntryAggregateTest {
           entryType = deleteCommand.entryType,
           deleteModification = deleteCommand.modification,
           state = deleteCommand.state
-        )
-      )
-      .`when`(anonymizeCommand)
-      .expectException(AggregateDeletedException::class.java)
+        ))
+      .`when`()
+      .command(anonymizeCommand)
+      .then()
+      .exception(EntityNotFoundException::class.java)
   }
 
   @Test
@@ -297,9 +314,9 @@ class DataEntryAggregateTest {
     )
 
 
-    fixture
-      .registerInjectableResource(STRICT_POLICY)
-      .given(
+    fixture(STRICT_POLICY)
+      .given()
+      .events(
         DataEntryCreatedEvent(
           entryId = dataEntryChange.entryId,
           entryType = dataEntryChange.entryType,
@@ -319,10 +336,11 @@ class DataEntryAggregateTest {
           entryType = command.entryType,
           deleteModification = command.modification,
           state = command.state
-        )
-      )
-      .`when`(deleteCommand)
-      .expectException(AggregateDeletedException::class.java)
+        ))
+      .`when`()
+      .command(deleteCommand)
+      .then()
+      .exception(EntityNotFoundException::class.java)
 
   }
 
@@ -359,9 +377,9 @@ class DataEntryAggregateTest {
     )
 
 
-    fixture
-      .registerInjectableResource(STRICT_POLICY)
-      .given(
+    fixture(STRICT_POLICY)
+      .given()
+      .events(
         DataEntryCreatedEvent(
           entryId = dataEntryChange.entryId,
           entryType = dataEntryChange.entryType,
@@ -381,10 +399,11 @@ class DataEntryAggregateTest {
           entryType = command.entryType,
           deleteModification = command.modification,
           state = command.state
-        )
-      )
-      .`when`(updateCommand)
-      .expectException(AggregateDeletedException::class.java)
+        ))
+      .`when`()
+      .command(updateCommand)
+      .then()
+      .exception(EntityNotFoundException::class.java)
 
   }
 
@@ -421,9 +440,9 @@ class DataEntryAggregateTest {
     )
 
 
-    fixture
-      .registerInjectableResource(LAX_POLICY)
-      .given(
+    fixture(LAX_POLICY)
+      .given()
+      .events(
         DataEntryCreatedEvent(
           entryId = dataEntryChange.entryId,
           entryType = dataEntryChange.entryType,
@@ -443,10 +462,11 @@ class DataEntryAggregateTest {
           entryType = command.entryType,
           deleteModification = command.modification,
           state = command.state
-        )
-      )
-      .`when`(updateCommand)
-      .expectEvents(
+        ))
+      .`when`()
+      .command(updateCommand)
+      .then()
+      .events(
         DataEntryUpdatedEvent(
           entryId = updateCommand.dataEntryChange.entryId,
           entryType = updateCommand.dataEntryChange.entryType,
@@ -460,8 +480,7 @@ class DataEntryAggregateTest {
           updateModification = updateCommand.dataEntryChange.modification,
           authorizations = updateCommand.dataEntryChange.authorizationChanges,
           formKey = updateCommand.dataEntryChange.formKey
-        )
-      )
+        ))
   }
 
   @Test

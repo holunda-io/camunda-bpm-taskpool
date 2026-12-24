@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.AutoConfigureBefore
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
 
 private val logger = KotlinLogging.logger {}
 
@@ -20,6 +21,7 @@ private val logger = KotlinLogging.logger {}
   name = ["enabled"],
   havingValue = "true"
 )
+@Configuration
 @ConditionalOnMissingBean(ProcessVariablesFilter::class)
 class ProcessVariablesFilterConfiguration {
 

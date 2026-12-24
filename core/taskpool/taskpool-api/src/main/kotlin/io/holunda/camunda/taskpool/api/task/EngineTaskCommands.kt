@@ -11,7 +11,8 @@ import io.holunda.camunda.taskpool.api.task.CamundaTaskEventType.Companion.CANDI
 import io.holunda.camunda.taskpool.api.task.CamundaTaskEventType.Companion.COMPLETE
 import io.holunda.camunda.taskpool.api.task.CamundaTaskEventType.Companion.CREATE
 import io.holunda.camunda.taskpool.api.task.CamundaTaskEventType.Companion.DELETE
-import org.axonframework.modelling.command.TargetAggregateIdentifier
+import org.axonframework.messaging.commandhandling.annotation.Command
+import org.axonframework.modelling.annotation.TargetEntityId
 import org.camunda.bpm.engine.variable.VariableMap
 import org.camunda.bpm.engine.variable.Variables
 import java.util.*
@@ -19,11 +20,12 @@ import java.util.*
 /**
  * Engine command assigning a task.
  */
+@Command(routingKey = "id")
 data class AssignTaskCommand(
   /**
    * User task id.
    */
-  @TargetAggregateIdentifier
+  @TargetEntityId
   override val id: String,
   /**
    * Command order, used for sorting in enricher.
@@ -42,11 +44,12 @@ data class AssignTaskCommand(
 /**
  * Engine command to create a task.
  */
+@Command(routingKey = "id")
 data class CreateTaskCommand(
   /**
    * User task id.
    */
-  @TargetAggregateIdentifier
+  @TargetEntityId
   override val id: String,
   /**
    * Source reference, indicating why this task exists.
@@ -129,8 +132,9 @@ data class CreateTaskCommand(
 /**
  * Engine command to delete a task.
  */
+@Command(routingKey = "id")
 data class DeleteTaskCommand(
-  @TargetAggregateIdentifier
+  @TargetEntityId
   override val id: String,
 
   override val order: Int = ORDER_TASK_DELETION,
@@ -142,8 +146,9 @@ data class DeleteTaskCommand(
 /**
  * Engine command to complete a task.
  */
+@Command(routingKey = "id")
 data class CompleteTaskCommand(
-  @TargetAggregateIdentifier
+  @TargetEntityId
   override val id: String,
 
   override val order: Int = ORDER_TASK_COMPLETION,
@@ -157,8 +162,9 @@ data class CompleteTaskCommand(
 /**
  * Command to change a task attribute.
  */
+@Command(routingKey = "id")
 data class UpdateAttributeTaskCommand(
-  @TargetAggregateIdentifier
+  @TargetEntityId
   override val id: String,
 
   override val order: Int = ORDER_TASK_ATTRIBUTE_UPDATE,
@@ -222,7 +228,7 @@ data class UpdateAttributeTaskCommand(
  * Command to change task assignment.
  */
 sealed class UpdateAssignmentTaskCommand(
-  @TargetAggregateIdentifier
+  @TargetEntityId
   override val id: String,
   override val order: Int = ORDER_TASK_CANDIDATES_UPDATE,
   override val eventName: String,
@@ -233,8 +239,9 @@ sealed class UpdateAssignmentTaskCommand(
 /**
  * Assignment command to add one or more candidate groups.
  */
+@Command(routingKey = "id")
 data class AddCandidateGroupsCommand(
-  @TargetAggregateIdentifier
+  @TargetEntityId
   override val id: String,
   override val candidateGroups: Set<String>
 ) : UpdateAssignmentTaskCommand(
@@ -247,8 +254,9 @@ data class AddCandidateGroupsCommand(
 /**
  * Assignment command to delete one or more candidate groups.
  */
+@Command(routingKey = "id")
 data class DeleteCandidateGroupsCommand(
-  @TargetAggregateIdentifier
+  @TargetEntityId
   override val id: String,
   override val candidateGroups: Set<String> = setOf()
 ) : UpdateAssignmentTaskCommand(
@@ -261,8 +269,9 @@ data class DeleteCandidateGroupsCommand(
 /**
  * Assignment command to add one or more candidate users.
  */
+@Command(routingKey = "id")
 data class AddCandidateUsersCommand(
-  @TargetAggregateIdentifier
+  @TargetEntityId
   override val id: String,
   override val candidateUsers: Set<String> = setOf()
 ) : UpdateAssignmentTaskCommand(
@@ -275,8 +284,9 @@ data class AddCandidateUsersCommand(
 /**
  * Assignment command to delete one or more candidate users.
  */
+@Command(routingKey = "id")
 data class DeleteCandidateUsersCommand(
-  @TargetAggregateIdentifier
+  @TargetEntityId
   override val id: String,
   override val candidateUsers: Set<String> = setOf()
 ) : UpdateAssignmentTaskCommand(
@@ -292,7 +302,7 @@ data class DeleteCandidateUsersCommand(
  * There is currently no way to detect those changes than collecting the history Camunda event and use details to enrich the original intent.
  */
 data class UpdateAttributesHistoricTaskCommand(
-  @TargetAggregateIdentifier
+  @TargetEntityId
   override val id: String,
 
   override val order: Int = ORDER_TASK_HISTORIC_ATTRIBUTE_UPDATE,

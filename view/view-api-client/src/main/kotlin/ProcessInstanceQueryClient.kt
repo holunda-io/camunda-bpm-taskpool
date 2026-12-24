@@ -1,9 +1,9 @@
 package io.holunda.polyflow.view
 
-import io.holixon.axon.gateway.query.QueryResponseMessageResponseType
 import io.holunda.polyflow.view.query.process.ProcessInstanceQueryResult
 import io.holunda.polyflow.view.query.process.ProcessInstancesByStateQuery
-import org.axonframework.queryhandling.QueryGateway
+import org.axonframework.messaging.queryhandling.gateway.QueryGateway
+
 import java.util.concurrent.CompletableFuture
 
 /**
@@ -20,7 +20,7 @@ open class ProcessInstanceQueryClient(
   fun query(query: ProcessInstancesByStateQuery): CompletableFuture<ProcessInstanceQueryResult> =
     queryGateway.query(
       query,
-      QueryResponseMessageResponseType.queryResponseMessageResponseType<ProcessInstanceQueryResult>()
+      ProcessInstanceQueryResult::class.java
     )
 
 }

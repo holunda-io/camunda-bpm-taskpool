@@ -5,77 +5,70 @@ import io.holunda.camunda.taskpool.api.process.instance.*
 import io.holunda.camunda.taskpool.api.process.variable.ChangeProcessVariablesForExecutionCommand
 import io.holunda.camunda.taskpool.api.process.variable.ProcessVariablesChangedEvent
 import io.holunda.camunda.taskpool.mapper.process.*
-import io.holunda.polyflow.taskpool.core.TaskPoolCoreConfiguration
-import org.axonframework.commandhandling.CommandHandler
-import org.axonframework.eventsourcing.EventSourcingHandler
-import org.axonframework.modelling.command.AggregateIdentifier
-import org.axonframework.modelling.command.AggregateLifecycle
-import org.axonframework.spring.stereotype.Aggregate
-
-private val logger = KotlinLogging.logger {}
+import org.axonframework.eventsourcing.annotation.reflection.EntityCreator
+import org.axonframework.eventsourcing.annotation.EventSourcingHandler
+import org.axonframework.extension.spring.stereotype.EventSourced
+import org.axonframework.messaging.commandhandling.annotation.CommandHandler
+import org.axonframework.messaging.eventhandling.gateway.EventAppender
 
 /**
  * Aggregate representing the process instance.
  */
-@Aggregate(repository = TaskPoolCoreConfiguration.PROCESS_INSTANCE_AGGREGATE_REPOSITORY)
-class ProcessInstanceAggregate() {
+@EventSourced(tagKey = "ProcessInstanceAggregate", idType = String::class)
+class ProcessInstanceAggregate @EntityCreator constructor() {
 
-  @AggregateIdentifier
   lateinit var processInstanceId: String
 
   /**
-   * Create instance handler.
+   * Factory commands for process instances.
    */
-  @CommandHandler
-  constructor(cmd: StartProcessInstanceCommand) : this() {
-    logger.debug { "Process instance started ${cmd.processInstanceId}, application: ${cmd.sourceReference.applicationName}." }
-    AggregateLifecycle.apply(
-      cmd.startedEvent()
-    )
+  companion object {
+    /**
+     * Records process creation and returns the instance identifier.
+     */
+    @JvmStatic
+    @CommandHandler
+    fun start(cmd: StartProcessInstanceCommand, eventAppender: EventAppender): String {
+      logger.debug { "Process instance started ${cmd.processInstanceId}, application: ${cmd.sourceReference.applicationName}." }
+      eventAppender.append(cmd.startedEvent())
+      return cmd.processInstanceId
+    }
   }
 
   /**
    * Finish instance handler.
    */
   @CommandHandler
-  fun finish(cmd: FinishProcessInstanceCommand) {
+  fun finish(cmd: FinishProcessInstanceCommand, eventAppender: EventAppender) {
     logger.debug { "Process instance finished ${cmd.processInstanceId}, application: ${cmd.sourceReference.applicationName}." }
-    AggregateLifecycle.apply(
-      cmd.finishedEvent()
-    )
+    eventAppender.append(cmd.finishedEvent())
   }
 
   /**
    * Cancel instance handler (by user).
    */
   @CommandHandler
-  fun cancel(cmd: CancelProcessInstanceCommand) {
+  fun cancel(cmd: CancelProcessInstanceCommand, eventAppender: EventAppender) {
     logger.debug { "Process instance cancelled ${cmd.processInstanceId}, application: ${cmd.sourceReference.applicationName}." }
-    AggregateLifecycle.apply(
-      cmd.cancelledEvent()
-    )
+    eventAppender.append(cmd.cancelledEvent())
   }
 
   /**
    * Suspend instance handler (by user).
    */
   @CommandHandler
-  fun suspend(cmd: SuspendProcessInstanceCommand) {
+  fun suspend(cmd: SuspendProcessInstanceCommand, eventAppender: EventAppender) {
     logger.debug { "Process instance suspended ${cmd.processInstanceId}, application: ${cmd.sourceReference.applicationName}." }
-    AggregateLifecycle.apply(
-      cmd.suspendedEvent()
-    )
+    eventAppender.append(cmd.suspendedEvent())
   }
 
   /**
    * Resume instance handler (by user).
    */
   @CommandHandler
-  fun resume(cmd: ResumeProcessInstanceCommand) {
+  fun resume(cmd: ResumeProcessInstanceCommand, eventAppender: EventAppender) {
     logger.debug { "Process instance resumed ${cmd.processInstanceId}, application: ${cmd.sourceReference.applicationName}." }
-    AggregateLifecycle.apply(
-      cmd.resumedEvent()
-    )
+    eventAppender.append(cmd.resumedEvent())
   }
 
 
@@ -84,15 +77,13 @@ class ProcessInstanceAggregate() {
    *
    * No [CommandHandler] annotation, see [ProcessInstanceVariablesChangeHandler].
    */
-  fun changeVariables(cmd: ChangeProcessVariablesForExecutionCommand) {
+  fun changeVariables(cmd: ChangeProcessVariablesForExecutionCommand, eventAppender: EventAppender) {
     logger.debug {
       "Variables: [${
         cmd.variableChanges.joinToString(",") { it.variableName }
       }] changed for process instance ${cmd.processInstanceId}, application: ${cmd.sourceReference.applicationName}."
     }
-    AggregateLifecycle.apply(
-      cmd.toVariablesChangedEvent()
-    )
+    eventAppender.append(cmd.toVariablesChangedEvent())
   }
 
   /**
@@ -113,3 +104,5 @@ class ProcessInstanceAggregate() {
     }
   }
 }
+
+private val logger = KotlinLogging.logger {}

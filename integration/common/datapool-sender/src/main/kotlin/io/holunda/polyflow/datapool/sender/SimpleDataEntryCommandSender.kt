@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import io.holunda.polyflow.datapool.DataEntrySenderProperties
 import io.holunda.polyflow.datapool.projector.DataEntryProjector
 import io.holunda.polyflow.datapool.sender.gateway.CommandListGateway
-import org.axonframework.commandhandling.CommandMessage
+import org.axonframework.messaging.commandhandling.CommandMessage
 
 /**
  * Sends commands using the gateway.
@@ -16,7 +16,7 @@ class SimpleDataEntryCommandSender(
   objectMapper: ObjectMapper
 ) : AbstractDataEntryCommandSender(properties, dataEntryProjector, objectMapper) {
 
-  override fun <C> send(command: CommandMessage<C>) {
+  override fun send(command: CommandMessage) {
     if (properties.enabled) {
       commandListGateway.sendToGateway(listOf(command))
     } else {

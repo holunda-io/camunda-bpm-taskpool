@@ -34,14 +34,13 @@
       <artifactId>axon-eventsourcing</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.axonframework</groupId>
+      <groupId>org.axonframework.extensions.spring</groupId>
       <artifactId>axon-spring</artifactId>
     </dependency>
     <!-- DOM4J for upcasters -->
     <dependency>
       <groupId>org.dom4j</groupId>
       <artifactId>dom4j</artifactId>
-      <version>2.2.0</version>
     </dependency>
     <dependency>
       <groupId>io.holunda.polyflow</groupId>
@@ -52,6 +51,11 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.module</groupId>
+      <artifactId>jackson-module-kotlin</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>
@@ -70,7 +74,7 @@
       <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>org.axonframework</groupId>
+      <groupId>org.axonframework.extensions.spring</groupId>
       <artifactId>axon-spring-boot-starter</artifactId>
       <scope>test</scope>
       <exclusions>

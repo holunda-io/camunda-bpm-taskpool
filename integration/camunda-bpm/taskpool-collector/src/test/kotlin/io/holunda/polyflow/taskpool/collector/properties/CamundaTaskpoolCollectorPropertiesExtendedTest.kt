@@ -1,6 +1,5 @@
 package io.holunda.polyflow.taskpool.collector.properties
 
-import com.thoughtworks.xstream.XStream
 import io.holunda.polyflow.taskpool.collector.CamundaTaskpoolCollectorConfiguration
 import io.holunda.polyflow.taskpool.collector.CamundaTaskpoolCollectorProperties
 import io.holunda.polyflow.taskpool.collector.TaskCollectorEnricherType
@@ -10,17 +9,14 @@ import io.holunda.polyflow.taskpool.sender.process.instance.ProcessInstanceComma
 import io.holunda.polyflow.taskpool.sender.process.variable.ProcessVariableCommandSender
 import io.holunda.polyflow.taskpool.sender.task.EngineTaskCommandSender
 import org.assertj.core.api.Assertions.assertThat
-import org.axonframework.commandhandling.gateway.CommandGateway
-import org.axonframework.eventhandling.EventBus
-import org.axonframework.serialization.Serializer
-import org.axonframework.serialization.xml.XStreamSerializer
+import org.axonframework.messaging.commandhandling.gateway.CommandGateway
+import org.axonframework.messaging.eventhandling.EventSink
 import org.camunda.bpm.engine.RepositoryService
 import org.camunda.bpm.engine.RuntimeService
 import org.camunda.bpm.engine.TaskService
 import org.camunda.bpm.engine.impl.interceptor.CommandExecutor
 import org.camunda.bpm.spring.boot.starter.property.CamundaBpmProperties
 import org.junit.jupiter.api.Test
-import org.mockito.Mockito.mock
 import org.mockito.kotlin.mock
 import org.springframework.boot.context.annotation.UserConfigurations
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
@@ -112,7 +108,7 @@ internal class CamundaTaskpoolCollectorPropertiesExtendedTest {
    */
   private class AdditionalMockConfiguration {
     @Bean
-    fun variablesEnricher(): VariablesEnricher = mock(VariablesEnricher::class.java)
+    fun variablesEnricher(): VariablesEnricher = mock()
 
   }
 
@@ -122,10 +118,7 @@ internal class CamundaTaskpoolCollectorPropertiesExtendedTest {
   private class TestMockConfiguration {
 
     @Bean
-    fun eventSerializer(): Serializer = XStreamSerializer.builder().xStream(XStream()).build()
-
-    @Bean
-    fun eventBus(): EventBus = mock()
+    fun eventBus(): EventSink = mock()
 
     @Bean
     fun commandGateway(): CommandGateway = mock()

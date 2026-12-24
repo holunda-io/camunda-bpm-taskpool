@@ -1,7 +1,8 @@
 package io.holunda.polyflow.view.query.process
 
 import io.holunda.polyflow.view.ProcessDefinition
-import org.axonframework.messaging.MetaData
+import org.axonframework.messaging.core.Metadata
+
 import java.util.concurrent.CompletableFuture
 
 /**
@@ -17,5 +18,5 @@ interface ReactiveProcessDefinitionApi {
    * @param metaData query metaData, may be empty.
    * @return observable list of process definitions.
    */
-  fun query(query: ProcessDefinitionsStartableByUserQuery, metaData: MetaData = MetaData.emptyInstance()): CompletableFuture<List<ProcessDefinition>>
+  fun query(query: ProcessDefinitionsStartableByUserQuery, metaData: Metadata = Metadata.emptyInstance()): CompletableFuture<List<ProcessDefinition>>
 }

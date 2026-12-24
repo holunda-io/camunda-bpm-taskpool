@@ -1,10 +1,13 @@
 package io.holunda.polyflow.taskpool.core.task
 
 import io.holunda.camunda.taskpool.api.task.CreateTaskCommand
-import org.axonframework.commandhandling.CommandHandler
-import org.axonframework.eventsourcing.EventSourcingRepository
-import org.axonframework.messaging.MetaData
-import org.springframework.context.annotation.Lazy
+import org.axonframework.modelling.StateManager
+import org.axonframework.modelling.repository.Repository
+import org.axonframework.messaging.core.unitofwork.ProcessingContext
+import org.axonframework.messaging.eventhandling.gateway.EventAppender
+import java.util.concurrent.CompletableFuture
+import org.axonframework.messaging.commandhandling.annotation.CommandHandler
+import org.axonframework.messaging.core.Metadata
 import org.springframework.stereotype.Component
 
 /**
@@ -12,16 +15,16 @@ import org.springframework.stereotype.Component
  */
 @Component
 class ExternalCommandHandler(
-  @Lazy
-  val eventSourcingRepository: EventSourcingRepository<TaskAggregate>
+  private val stateManager: StateManager
 ) {
 
   /**
    * Create a new aggregate (default) or load existing and replay the creation command if already there.
    */
   @CommandHandler
-  fun create(command: CreateTaskCommand, metadata: MetaData) {
-    eventSourcingRepository.loadOrCreate(command.id) { TaskAggregate() }
-      .execute { it.handle(command, metadata) }
+  fun create(command: CreateTaskCommand, metadata: Metadata, context: ProcessingContext, eventAppender: EventAppender): CompletableFuture<Void> {
+    val repository = stateManager.repository(TaskAggregate::class.java, String::class.java) as Repository.LifecycleManagement<String, TaskAggregate>
+    return repository.loadOrCreate(command.id, context)
+      .thenAccept { (it.entity() ?: TaskAggregate()).handle(command, metadata, eventAppender) }
   }
 }

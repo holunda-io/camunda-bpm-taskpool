@@ -4,9 +4,12 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import io.holunda.camunda.taskpool.api.business.*
 import io.holunda.polyflow.datapool.core.itest.TestApplication
 import org.assertj.core.api.Assertions.assertThat
-import org.axonframework.commandhandling.gateway.CommandGateway
-import org.axonframework.eventhandling.EventBus
-import org.axonframework.eventhandling.EventMessage
+import org.axonframework.messaging.commandhandling.gateway.CommandGateway
+import org.axonframework.messaging.eventhandling.EventMessage
+import org.axonframework.messaging.eventhandling.EventBus
+import org.axonframework.common.Registration
+import java.util.concurrent.CompletableFuture
+import org.junit.jupiter.api.AfterEach
 import org.camunda.bpm.engine.variable.Variables
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -26,11 +29,21 @@ internal class DataEntryAggregateFirstEventOnlyEventSourcingRepositoryITest {
   @Autowired
   private lateinit var eventBus: EventBus
 
-  private val receivedEvents: MutableList<EventMessage<*>> = mutableListOf()
+  private val receivedEvents: MutableList<EventMessage> = mutableListOf()
+
+  private lateinit var registration: Registration
+
+  @AfterEach
+  fun unregisterHandler() {
+    if (::registration.isInitialized) registration.cancel()
+  }
 
   @BeforeEach
   fun registerHandler() {
-    eventBus.subscribe { messages -> receivedEvents.addAll(messages) }
+    registration = eventBus.subscribe { messages, _ ->
+      receivedEvents.addAll(messages)
+      CompletableFuture.completedFuture(Unit)
+    }
   }
 
   @Test
@@ -54,9 +67,9 @@ internal class DataEntryAggregateFirstEventOnlyEventSourcingRepositoryITest {
       )
     )
     logger.info { "-----------" }
-    commandGateway.sendAndWait<String>(command)
+    commandGateway.sendAndWait(command)
     logger.info { "-----------" }
-    commandGateway.sendAndWait<String>(
+    commandGateway.sendAndWait(
       command.copy(
         dataEntryChange = command.dataEntryChange.copy(
           modification = Modification(log = "Modified"),
@@ -66,7 +79,7 @@ internal class DataEntryAggregateFirstEventOnlyEventSourcingRepositoryITest {
       )
     )
     logger.info { "-----------" }
-    commandGateway.sendAndWait<String>(
+    commandGateway.sendAndWait(
       command.copy(
         dataEntryChange = command.dataEntryChange.copy(
           modification = Modification(log = "Modified again"),
@@ -76,7 +89,7 @@ internal class DataEntryAggregateFirstEventOnlyEventSourcingRepositoryITest {
       )
     )
     logger.info { "-----------" }
-    commandGateway.sendAndWait<String>(
+    commandGateway.sendAndWait(
       command.copy(
         dataEntryChange = command.dataEntryChange.copy(
           modification = Modification(log = "Modified again again"),

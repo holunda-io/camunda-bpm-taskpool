@@ -1,88 +1,87 @@
 package io.holunda.polyflow.datapool.core.business
 
+import com.fasterxml.jackson.annotation.JsonAutoDetect
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.holunda.camunda.taskpool.api.business.*
-import io.holunda.polyflow.datapool.core.DataPoolCoreAxonConfiguration
 import io.holunda.polyflow.datapool.core.DeletionStrategy
-import org.axonframework.commandhandling.CommandHandler
-import org.axonframework.eventsourcing.AggregateDeletedException
-import org.axonframework.eventsourcing.EventSourcingHandler
-import org.axonframework.modelling.command.AggregateIdentifier
-import org.axonframework.modelling.command.AggregateLifecycle
-import org.axonframework.spring.stereotype.Aggregate
+import org.axonframework.modelling.repository.EntityNotFoundException
+import org.axonframework.eventsourcing.annotation.reflection.EntityCreator
+import org.axonframework.eventsourcing.annotation.EventSourcingHandler
+import org.axonframework.eventsourcing.annotation.EventSourcedEntity
+import org.axonframework.messaging.commandhandling.annotation.CommandHandler
+import org.axonframework.messaging.eventhandling.gateway.EventAppender
 import org.springframework.beans.factory.annotation.Autowired
 
 private val logger = KotlinLogging.logger {}
 
 /**
  * Aggregate representing a data entry.
- * Currently, it has no state.
- * The aggregate is manually created by the CreateOrUpdateCommandHandler.
+ * Stores identity and deletion state for command validation.
  */
-@Aggregate(
-  repository = DataPoolCoreAxonConfiguration.DATA_ENTRY_REPOSITORY,
-  snapshotTriggerDefinition = DataPoolCoreAxonConfiguration.DATA_ENTRY_SNAPSHOTTER,
-  cache = DataPoolCoreAxonConfiguration.DATA_ENTRY_CACHE,
-)
-class DataEntryAggregate() {
+@EventSourcedEntity(tagKey = "DataEntryAggregate")
+@JsonAutoDetect(fieldVisibility = JsonAutoDetect.Visibility.ANY, getterVisibility = JsonAutoDetect.Visibility.NONE, isGetterVisibility = JsonAutoDetect.Visibility.NONE)
+class DataEntryAggregate @EntityCreator constructor() {
 
-  @AggregateIdentifier
   private lateinit var dataIdentity: String
   private var deleted: Boolean = false
 
   /**
-   * Handle creation of data entry aggregate.
+   * Whether the entity has received its creation event.
    */
-  @CommandHandler
-  constructor(command: CreateDataEntryCommand) : this() {
-    AggregateLifecycle.apply(
-      command.createdEvent()
-    )
+  fun hasCreationEvent(): Boolean = this::dataIdentity.isInitialized
+
+  /**
+   * Factory commands for new entries.
+   */
+  companion object {
+    /**
+     * Creates an entry and records its initial event.
+     */
+    @JvmStatic
+    @CommandHandler
+    fun create(command: CreateDataEntryCommand, eventAppender: EventAppender): String {
+      eventAppender.append(command.createdEvent())
+      return command.dataIdentity
+    }
   }
 
   /**
    * Handle update.
    */
   @CommandHandler
-  fun handle(command: UpdateDataEntryCommand, @Autowired deletionStrategy: DeletionStrategy) {
+  fun handle(command: UpdateDataEntryCommand, @Autowired deletionStrategy: DeletionStrategy, eventAppender: EventAppender) {
     if (deletionStrategy.strictMode()) {
       if (deleted) {
-        throw AggregateDeletedException(this.dataIdentity, "The data entry has already been deleted")
+        throw EntityNotFoundException(this.dataIdentity, "The data entry has already been deleted")
       }
     }
-    AggregateLifecycle.apply(
-      command.updatedEvent()
-    )
+    eventAppender.append(command.updatedEvent())
   }
 
   /**
    * Handle delete.
    */
   @CommandHandler
-  fun handle(command: DeleteDataEntryCommand, @Autowired deletionStrategy: DeletionStrategy) {
+  fun handle(command: DeleteDataEntryCommand, @Autowired deletionStrategy: DeletionStrategy, eventAppender: EventAppender) {
     if (deletionStrategy.strictMode()) {
       if (deleted) {
-        throw AggregateDeletedException(this.dataIdentity, "The data entry has already been deleted")
+        throw EntityNotFoundException(this.dataIdentity, "The data entry has already been deleted")
       }
     }
-    AggregateLifecycle.apply(
-      command.deletedEvent()
-    )
+    eventAppender.append(command.deletedEvent())
   }
 
   /**
    * Handle anonymize.
    */
   @CommandHandler
-  fun handle(command: AnonymizeDataEntryCommand, @Autowired deletionStrategy: DeletionStrategy) {
+  fun handle(command: AnonymizeDataEntryCommand, @Autowired deletionStrategy: DeletionStrategy, eventAppender: EventAppender) {
     if (deletionStrategy.strictMode()) {
       if (deleted) {
-        throw AggregateDeletedException(this.dataIdentity, "The data entry has already been deleted")
+        throw EntityNotFoundException(this.dataIdentity, "The data entry has already been deleted")
       }
     }
-    AggregateLifecycle.apply(
-      command.anonymizeEvent()
-    )
+    eventAppender.append(command.anonymizeEvent())
   }
 
   /**

@@ -3,7 +3,7 @@ package io.holunda.polyflow.taskpool.itest.tx
 import io.holunda.polyflow.taskpool.EnableCamundaTaskpoolCollector
 import io.holunda.polyflow.taskpool.collector.process.definition.ProcessDefinitionService
 import org.assertj.core.api.Assertions.assertThat
-import org.axonframework.commandhandling.gateway.CommandGateway
+import org.axonframework.messaging.commandhandling.gateway.CommandGateway
 import org.camunda.bpm.engine.FormService
 import org.camunda.bpm.engine.ProcessEngine
 import org.camunda.bpm.engine.RepositoryService

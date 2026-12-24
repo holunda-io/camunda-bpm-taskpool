@@ -13,9 +13,10 @@ import io.holunda.polyflow.view.jpa.process.SourceReferenceEmbeddable
 import io.holunda.polyflow.view.jpa.task.TaskEntity
 import io.holunda.polyflow.view.jpa.task.TaskRepository
 import io.holunda.polyflow.view.query.data.*
-import org.axonframework.eventhandling.Timestamp
-import org.axonframework.messaging.MetaData
-import org.axonframework.queryhandling.QueryResponseMessage
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.core.Metadata
+import org.axonframework.messaging.eventhandling.annotation.Timestamp
+import org.axonframework.messaging.queryhandling.QueryResponseMessage
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
@@ -68,23 +69,29 @@ class DbCleaner(
 @Transactional(propagation = Propagation.REQUIRES_NEW)
 class JpaPolyflowViewServiceTxFacade(private val implementation: JpaPolyflowViewDataEntryService) : DataEntryApi, DataEntryEventHandler {
 
-  override fun query(query: DataEntriesForDataEntryTypeQuery, metaData: MetaData): QueryResponseMessage<DataEntriesQueryResult> =
+  override fun query(query: DataEntriesForDataEntryTypeQuery, metaData: Metadata): QueryResponseMessage =
     implementation.query(query = query, metaData = metaData)
 
-  override fun query(query: DataEntryForIdentityQuery, metaData: MetaData): QueryResponseMessage<DataEntry> =
+  override fun query(query: DataEntryForIdentityQuery, metaData: Metadata): QueryResponseMessage =
     implementation.query(query = query, metaData = metaData)
 
-  override fun query(query: DataEntriesForUserQuery, metaData: MetaData): QueryResponseMessage<DataEntriesQueryResult> =
+  override fun query(query: DataEntriesForUserQuery, metaData: Metadata): QueryResponseMessage =
     implementation.query(query = query, metaData = metaData)
 
-  override fun query(query: DataEntriesQuery, metaData: MetaData): QueryResponseMessage<DataEntriesQueryResult> =
+  override fun query(query: DataEntriesQuery, metaData: Metadata): QueryResponseMessage =
     implementation.query(query = query, metaData = metaData)
 
-  override fun on(event: DataEntryCreatedEvent, metaData: MetaData, @Timestamp eventTimestamp: Instant) = implementation.on(event = event, metaData = metaData, eventTimestamp)
+  override fun on(event: DataEntryCreatedEvent, metaData: Metadata, @Timestamp eventTimestamp: Instant, queryUpdateEmitter: QueryUpdateEmitter) = implementation.on(event = event, metaData = metaData, eventTimestamp, queryUpdateEmitter)
 
-  override fun on(event: DataEntryUpdatedEvent, metaData: MetaData, @Timestamp eventTimestamp: Instant) = implementation.on(event = event, metaData = metaData, eventTimestamp)
+  override fun on(event: DataEntryUpdatedEvent, metaData: Metadata, @Timestamp eventTimestamp: Instant, queryUpdateEmitter: QueryUpdateEmitter) = implementation.on(event = event, metaData = metaData, eventTimestamp, queryUpdateEmitter)
 
-  override fun on(event: DataEntryDeletedEvent, metaData: MetaData) = implementation.on(event = event, metaData = metaData)
+  override fun on(event: DataEntryDeletedEvent, metaData: Metadata, queryUpdateEmitter: QueryUpdateEmitter) = implementation.on(event = event, metaData = metaData, queryUpdateEmitter = queryUpdateEmitter)
 
-  override fun on(event: DataEntryAnonymizedEvent, metaData: MetaData) = implementation.on(event = event, metaData = metaData)
+  override fun on(event: DataEntryAnonymizedEvent, metaData: Metadata, queryUpdateEmitter: QueryUpdateEmitter) = implementation.on(event = event, metaData = metaData, queryUpdateEmitter = queryUpdateEmitter)
 }
+
+/**
+ * Reads a required native message payload using the contract expected by a test.
+ */
+internal inline fun <reified T : Any> org.axonframework.messaging.core.Message.requiredPayload(): T =
+  requireNotNull(payloadAs(T::class.java))

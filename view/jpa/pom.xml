@@ -15,6 +15,12 @@
   <dependencies>
     <dependency>
       <groupId>io.holunda.polyflow</groupId>
+      <artifactId>polyflow-view-api-client</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.holunda.polyflow</groupId>
       <artifactId>polyflow-view-api</artifactId>
       <version>${project.version}</version>
     </dependency>
@@ -31,10 +37,6 @@
     <dependency>
       <groupId>org.axonframework</groupId>
       <artifactId>axon-messaging</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.axonframework</groupId>
-      <artifactId>axon-configuration</artifactId>
     </dependency>
     <dependency>
       <groupId>io.projectreactor</groupId>
@@ -130,20 +132,14 @@
       <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>io.holixon.axon.gateway</groupId>
-      <artifactId>axon-gateway-spring-boot-starter</artifactId>
+      <groupId>org.axonframework.extensions.spring</groupId>
+      <artifactId>axon-spring-boot-starter</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>org.axonframework</groupId>
-      <artifactId>axon-spring-boot-starter</artifactId>
+      <groupId>org.axonframework.extensions.spring</groupId>
+      <artifactId>axon-spring-boot-starter-test</artifactId>
       <scope>test</scope>
-      <exclusions>
-        <exclusion>
-          <groupId>org.axonframework</groupId>
-          <artifactId>axon-server-connector</artifactId>
-        </exclusion>
-      </exclusions>
     </dependency>
   </dependencies>
 
@@ -158,6 +154,7 @@
             <option>all-open:annotation=jakarta.persistence.Embeddable</option>
             <option>all-open:annotation=jakarta.persistence.MappedSuperclass</option>
           </pluginOptions>
+          <javaParameters>true</javaParameters>
         </configuration>
       </plugin>
     </plugins>

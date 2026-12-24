@@ -1,8 +1,8 @@
 package io.holunda.polyflow.view.query.data
 
 import io.holunda.polyflow.view.DataEntry
-import org.axonframework.messaging.MetaData
-import org.axonframework.queryhandling.QueryResponseMessage
+import org.axonframework.messaging.core.Metadata
+import org.axonframework.messaging.queryhandling.QueryResponseMessage
 
 /**
  * Defines an API interface for Data Entry Queries.
@@ -15,7 +15,7 @@ interface DataEntryApi {
    * @param metaData meta of the query, may be empty.
    * @return query result.
    */
-  fun query(query: DataEntryForIdentityQuery, metaData: MetaData = MetaData.emptyInstance()): QueryResponseMessage<DataEntry>
+  fun query(query: DataEntryForIdentityQuery, metaData: Metadata = Metadata.emptyInstance()): QueryResponseMessage
 
   /**
    * Query data entries for given type.
@@ -23,7 +23,7 @@ interface DataEntryApi {
    * @param metaData meta of the query, may be empty.
    * @return query result.
    */
-  fun query(query: DataEntriesForDataEntryTypeQuery, metaData: MetaData = MetaData.emptyInstance()): QueryResponseMessage<DataEntriesQueryResult>
+  fun query(query: DataEntriesForDataEntryTypeQuery, metaData: Metadata = Metadata.emptyInstance()): QueryResponseMessage
 
   /**
    * Query data entries for provided user.
@@ -31,7 +31,7 @@ interface DataEntryApi {
    * @param query object
    * @return query result.
    */
-  fun query(query: DataEntriesForUserQuery, metaData: MetaData = MetaData.emptyInstance()): QueryResponseMessage<DataEntriesQueryResult>
+  fun query(query: DataEntriesForUserQuery, metaData: Metadata = Metadata.emptyInstance()): QueryResponseMessage
 
   /**
    * Query data entries.
@@ -39,6 +39,6 @@ interface DataEntryApi {
    * @param metaData meta of the query, may be empty.
    * @return query result.
    */
-  fun query(query: DataEntriesQuery, metaData: MetaData = MetaData.emptyInstance()): QueryResponseMessage<DataEntriesQueryResult>
+  fun query(query: DataEntriesQuery, metaData: Metadata = Metadata.emptyInstance()): QueryResponseMessage
 
 }

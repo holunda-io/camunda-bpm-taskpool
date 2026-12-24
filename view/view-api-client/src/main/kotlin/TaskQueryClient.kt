@@ -1,8 +1,7 @@
 package io.holunda.polyflow.view
 
 import io.holunda.polyflow.view.query.task.*
-import org.axonframework.messaging.responsetypes.ResponseTypes
-import org.axonframework.queryhandling.QueryGateway
+import org.axonframework.messaging.queryhandling.gateway.QueryGateway
 import java.util.*
 import java.util.concurrent.CompletableFuture
 
@@ -20,8 +19,7 @@ open class TaskQueryClient(
   open fun query(query: TasksForUserQuery): CompletableFuture<TaskQueryResult> =
     queryGateway.query(
       query,
-      ResponseTypes.instanceOf(TaskQueryResult::class.java)
-    )
+      TaskQueryResult::class.java)
 
   /**
    * @see io.holunda.polyflow.view.query.task.TaskApi.query
@@ -29,8 +27,7 @@ open class TaskQueryClient(
    */
   open fun query(query: TaskForIdQuery): CompletableFuture<Optional<Task>> = queryGateway.query(
     query,
-    ResponseTypes.optionalInstanceOf(Task::class.java)
-  )
+    Task::class.java).thenApply { Optional.ofNullable(it) }
 
   /**
    * @see io.holunda.polyflow.view.query.task.TaskApi.query
@@ -38,8 +35,7 @@ open class TaskQueryClient(
    */
   open fun query(query: TasksForApplicationQuery): CompletableFuture<TaskQueryResult> = queryGateway.query(
     query,
-    ResponseTypes.instanceOf(TaskQueryResult::class.java)
-  )
+    TaskQueryResult::class.java)
 
   /**
    * @see io.holunda.polyflow.view.query.task.TaskApi.query
@@ -47,8 +43,7 @@ open class TaskQueryClient(
    */
   open fun query(query: TaskWithDataEntriesForIdQuery): CompletableFuture<Optional<TaskWithDataEntries>> = queryGateway.query(
     query,
-    ResponseTypes.optionalInstanceOf(TaskWithDataEntries::class.java)
-  )
+    TaskWithDataEntries::class.java).thenApply { Optional.ofNullable(it) }
 
   /**
    * @see io.holunda.polyflow.view.query.task.TaskApi.query
@@ -56,17 +51,15 @@ open class TaskQueryClient(
    */
   open fun query(query: TasksWithDataEntriesForUserQuery): CompletableFuture<TasksWithDataEntriesQueryResult> = queryGateway.query(
     query,
-    ResponseTypes.instanceOf(TasksWithDataEntriesQueryResult::class.java)
-  )
+    TasksWithDataEntriesQueryResult::class.java)
 
   /**
    * @see io.holunda.polyflow.view.query.task.TaskApi.query
    * @see io.holunda.polyflow.view.query.task.TaskCountByApplicationQuery
    */
-  open fun query(query: TaskCountByApplicationQuery): CompletableFuture<List<ApplicationWithTaskCount>> = queryGateway.query(
+  open fun query(query: TaskCountByApplicationQuery): CompletableFuture<List<ApplicationWithTaskCount>> = queryGateway.queryMany(
     query,
-    ResponseTypes.multipleInstancesOf(ApplicationWithTaskCount::class.java)
-  )
+    ApplicationWithTaskCount::class.java)
 
   /**
    * @see io.holunda.polyflow.view.query.task.TaskApi.query
@@ -74,8 +67,7 @@ open class TaskQueryClient(
    */
   open fun query(query: AllTasksQuery): CompletableFuture<TaskQueryResult> = queryGateway.query(
     query,
-    ResponseTypes.instanceOf(TaskQueryResult::class.java)
-  )
+    TaskQueryResult::class.java)
 
   /**
    * @see io.holunda.polyflow.view.query.task.TaskApi.query
@@ -83,8 +75,7 @@ open class TaskQueryClient(
    */
   open fun query(query: AllTasksWithDataEntriesQuery): CompletableFuture<TasksWithDataEntriesQueryResult> = queryGateway.query(
     query,
-    ResponseTypes.instanceOf(TasksWithDataEntriesQueryResult::class.java)
-  )
+    TasksWithDataEntriesQueryResult::class.java)
 
   /**
    * @see io.holunda.polyflow.view.query.task.TaskApi.query
@@ -92,8 +83,7 @@ open class TaskQueryClient(
    */
   open fun query(query: TasksForGroupQuery): CompletableFuture<TaskQueryResult> = queryGateway.query(
     query,
-    ResponseTypes.instanceOf(TaskQueryResult::class.java)
-  )
+    TaskQueryResult::class.java)
 
   /**
    * @see io.holunda.polyflow.view.query.task.TaskApi.query
@@ -101,8 +91,7 @@ open class TaskQueryClient(
    */
   open fun query(query: TasksWithDataEntriesForGroupQuery): CompletableFuture<TasksWithDataEntriesQueryResult> = queryGateway.query(
     query,
-    ResponseTypes.instanceOf(TasksWithDataEntriesQueryResult::class.java)
-  )
+    TasksWithDataEntriesQueryResult::class.java)
 
   /**
    * @see io.holunda.polyflow.view.query.task.TaskApi.query
@@ -110,8 +99,7 @@ open class TaskQueryClient(
    */
   open fun query(query: TasksForCandidateUserAndGroupQuery): CompletableFuture<TaskQueryResult> = queryGateway.query(
     query,
-    ResponseTypes.instanceOf(TaskQueryResult::class.java)
-  )
+    TaskQueryResult::class.java)
 
   /**
    * @see io.holunda.polyflow.view.query.task.TaskApi.query
@@ -119,8 +107,7 @@ open class TaskQueryClient(
    */
   open fun query(query: TaskAttributeNamesQuery): CompletableFuture<TaskAttributeNamesQueryResult> = queryGateway.query(
     query,
-    ResponseTypes.instanceOf(TaskAttributeNamesQueryResult::class.java)
-  )
+    TaskAttributeNamesQueryResult::class.java)
 
   /**
    * @see io.holunda.polyflow.view.query.task.TaskApi.query
@@ -128,7 +115,6 @@ open class TaskQueryClient(
    */
   open fun query(query: TaskAttributeValuesQuery): CompletableFuture<TaskAttributeValuesQueryResult> = queryGateway.query(
     query,
-    ResponseTypes.instanceOf(TaskAttributeValuesQueryResult::class.java)
-  )
+    TaskAttributeValuesQueryResult::class.java)
 
 }

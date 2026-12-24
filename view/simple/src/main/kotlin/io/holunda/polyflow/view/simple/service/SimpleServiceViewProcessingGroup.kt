@@ -1,9 +1,10 @@
 package io.holunda.polyflow.view.simple.service
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import org.axonframework.config.EventProcessingConfiguration
-import org.axonframework.eventhandling.TrackingEventProcessor
+import org.axonframework.common.configuration.Configuration
+import org.axonframework.messaging.eventhandling.processing.streaming.StreamingEventProcessor
 import org.springframework.stereotype.Component
+import java.util.concurrent.TimeUnit
 
 private val logger = KotlinLogging.logger {}
 
@@ -12,14 +13,22 @@ private val logger = KotlinLogging.logger {}
  */
 @Component
 class SimpleServiceViewProcessingGroup(
-  private val configuration: EventProcessingConfiguration
+  private val configuration: Configuration
 ) {
 
   /**
    * Static constants.
    */
   companion object {
+    /**
+     * Namespace assigned to the simple-view event handlers.
+     */
     const val PROCESSING_GROUP = "io.holunda.polyflow.view.simple"
+
+    /**
+     * Processor whose tokens share the projection's in-memory lifetime.
+     */
+    const val PROCESSOR_NAME = "in-mem-processor"
   }
 
   /**
@@ -27,12 +36,16 @@ class SimpleServiceViewProcessingGroup(
    */
   fun restore() {
     this.configuration
-      .eventProcessorByProcessingGroup(PROCESSING_GROUP, TrackingEventProcessor::class.java)
+      .getModuleConfiguration("EventProcessor[$PROCESSOR_NAME]")
+      .flatMap { it.getOptionalComponent(StreamingEventProcessor::class.java, PROCESSOR_NAME) }
       .ifPresent {
         logger.info { "VIEW-SIMPLE-002: Starting simple view event replay." }
-        it.shutDown()
-        it.resetTokens()
-        it.start()
+        val processor = it
+        processor.shutdown()
+          .thenCompose { processor.resetTokens() }
+          .thenCompose { processor.start() }
+          .orTimeout(30, TimeUnit.SECONDS)
+          .join()
       }
   }
 

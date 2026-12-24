@@ -1,8 +1,8 @@
 package io.holunda.polyflow.view.simple.service
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import io.holixon.axon.gateway.query.QueryResponseMessageResponseType
-import io.holixon.axon.gateway.query.RevisionValue
+import io.holunda.polyflow.view.query.QueryResponseMessages
+import io.holunda.polyflow.view.query.RevisionValue
 import io.holunda.camunda.taskpool.api.process.variable.ProcessVariableCreate
 import io.holunda.camunda.taskpool.api.process.variable.ProcessVariableDelete
 import io.holunda.camunda.taskpool.api.process.variable.ProcessVariableUpdate
@@ -11,12 +11,12 @@ import io.holunda.polyflow.view.ProcessVariable
 import io.holunda.polyflow.view.query.process.variable.ProcessVariableApi
 import io.holunda.polyflow.view.query.process.variable.ProcessVariableQueryResult
 import io.holunda.polyflow.view.query.process.variable.ProcessVariablesForInstanceQuery
-import org.axonframework.config.ProcessingGroup
-import org.axonframework.eventhandling.EventHandler
-import org.axonframework.messaging.MetaData
-import org.axonframework.queryhandling.QueryHandler
-import org.axonframework.queryhandling.QueryResponseMessage
-import org.axonframework.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.core.Metadata
+import org.axonframework.messaging.core.annotation.Namespace
+import org.axonframework.messaging.eventhandling.annotation.EventHandler
+import org.axonframework.messaging.queryhandling.QueryResponseMessage
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.queryhandling.annotation.QueryHandler
 import org.springframework.stereotype.Component
 import java.util.concurrent.ConcurrentHashMap
 
@@ -26,7 +26,7 @@ private val logger = KotlinLogging.logger {}
  * In-memory process instance projection.
  */
 @Component
-@ProcessingGroup(SimpleServiceViewProcessingGroup.PROCESSING_GROUP)
+@Namespace(SimpleServiceViewProcessingGroup.PROCESSING_GROUP)
 class SimpleProcessVariableService(
   private val queryUpdateEmitter: QueryUpdateEmitter,
   private val revisionSupport: RevisionSupport = RevisionSupport(),
@@ -37,10 +37,10 @@ class SimpleProcessVariableService(
    * Query for process variables of a process instance.
    */
   @QueryHandler
-  override fun query(query: ProcessVariablesForInstanceQuery): QueryResponseMessage<ProcessVariableQueryResult> {
+  override fun query(query: ProcessVariablesForInstanceQuery): QueryResponseMessage {
     val processInstanceVariables = processVariables.getOrDefault(query.processInstanceId, emptyList())
     val filtered = processInstanceVariables.filter { query.applyFilter(it) }
-    return QueryResponseMessageResponseType.asQueryResponseMessage(
+    return QueryResponseMessages.asQueryResponseMessage(
       payload = ProcessVariableQueryResult(variables = filtered),
       metaData = revisionSupport.getRevisionMax(filtered.map { it.sourceReference.instanceId }).toMetaData()
     )
@@ -51,7 +51,7 @@ class SimpleProcessVariableService(
    * Handles process variable change event.
    */
   @EventHandler
-  fun on(event: ProcessVariablesChangedEvent, metaData: MetaData) {
+  fun on(event: ProcessVariablesChangedEvent, metaData: Metadata) {
 
     val toDelete = event.variableChanges.filterIsInstance<ProcessVariableDelete>().map { change -> change.variableInstanceId }
     processVariables.getOrDefault(event.sourceReference.instanceId, mutableListOf()).apply {

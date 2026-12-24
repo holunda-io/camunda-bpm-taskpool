@@ -1,8 +1,7 @@
 package io.holunda.polyflow.view
 
 import io.holunda.polyflow.view.query.process.ProcessDefinitionsStartableByUserQuery
-import org.axonframework.messaging.responsetypes.ResponseTypes
-import org.axonframework.queryhandling.QueryGateway
+import org.axonframework.messaging.queryhandling.gateway.QueryGateway
 import java.util.concurrent.CompletableFuture
 
 /**
@@ -17,9 +16,8 @@ open class ProcessDefinitionQueryClient(
    * @see io.holunda.polyflow.view.query.process.ProcessDefinitionsStartableByUserQuery
    */
   fun query(query: ProcessDefinitionsStartableByUserQuery): CompletableFuture<List<ProcessDefinition>> =
-    queryGateway.query(
+    queryGateway.queryMany(
       query,
-      ResponseTypes.multipleInstancesOf(ProcessDefinition::class.java)
-    )
+      ProcessDefinition::class.java)
 
 }

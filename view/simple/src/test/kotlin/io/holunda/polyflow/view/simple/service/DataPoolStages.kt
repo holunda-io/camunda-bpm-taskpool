@@ -8,10 +8,11 @@ import io.holunda.camunda.taskpool.api.business.DataEntryUpdatedEvent
 import io.holunda.polyflow.view.DataEntry
 import io.holunda.polyflow.view.auth.User
 import io.holunda.polyflow.view.query.data.DataEntriesForUserQuery
+import io.holunda.polyflow.view.query.data.DataEntriesQueryResult
 import io.toolisticon.testing.jgiven.step
 import org.assertj.core.api.Assertions.assertThat
-import org.axonframework.messaging.MetaData
-import org.axonframework.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.core.Metadata
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
 import org.mockito.Mockito
 
 @JGivenStage
@@ -26,11 +27,11 @@ abstract class DataPoolStage<SELF : DataPoolStage<SELF>> : Stage<SELF>() {
   }
 
   fun data_entry_created_event(event: DataEntryCreatedEvent) = step {
-    testee.on(event, MetaData.emptyInstance())
+    testee.on(event, Metadata.emptyInstance())
   }
 
   fun data_entry_updated_event(event: DataEntryUpdatedEvent) = step {
-    testee.on(event, MetaData.emptyInstance())
+    testee.on(event, Metadata.emptyInstance())
   }
 }
 
@@ -52,7 +53,7 @@ class DataPoolGivenStage<SELF : DataPoolGivenStage<SELF>> : DataPoolStage<SELF>(
   }
 
   private fun createDataInTestee(entries: List<TestDataEntry>) {
-    entries.forEach { testee.on(it.asCreatedEvent(), MetaData.emptyInstance()) }
+    entries.forEach { testee.on(it.asCreatedEvent(), Metadata.emptyInstance()) }
   }
 }
 
@@ -68,7 +69,7 @@ class DataPoolWhenStage<SELF : DataPoolWhenStage<SELF>> : DataPoolStage<SELF>() 
   private fun query(sort: String, filters: List<String>) = DataEntriesForUserQuery(User("kermit", setOf()), 1, Integer.MAX_VALUE, listOf(sort), filters)
 
   fun data_queried(filters: List<String>) = step {
-    queriedEntries.addAll(testee.query(query("+name", filters)).payload.elements)
+    queriedEntries.addAll(requireNotNull(testee.query(query("+name", filters)).payloadAs(DataEntriesQueryResult::class.java)).elements)
   }
 }
 

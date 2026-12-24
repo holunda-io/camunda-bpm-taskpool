@@ -4,26 +4,19 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import io.holunda.camunda.taskpool.api.task.*
 import io.holunda.camunda.taskpool.mapper.task.*
 import io.holunda.camunda.taskpool.model.Task
-import io.holunda.polyflow.taskpool.core.TaskPoolCoreConfiguration
-import org.axonframework.commandhandling.CommandHandler
-import org.axonframework.eventsourcing.EventSourcingHandler
-import org.axonframework.messaging.MetaData
-import org.axonframework.modelling.command.AggregateIdentifier
-import org.axonframework.modelling.command.AggregateLifecycle
-import org.axonframework.spring.stereotype.Aggregate
-
-private val logger = KotlinLogging.logger {}
+import org.axonframework.eventsourcing.annotation.reflection.EntityCreator
+import org.axonframework.eventsourcing.annotation.EventSourcingHandler
+import org.axonframework.extension.spring.stereotype.EventSourced
+import org.axonframework.messaging.commandhandling.annotation.CommandHandler
+import org.axonframework.messaging.core.Metadata
+import org.axonframework.messaging.eventhandling.gateway.EventAppender
 
 /**
  * Main representation of the tasks available in the system.
  */
-@Aggregate(
-  repository = TaskPoolCoreConfiguration.TASK_AGGREGATE_REPOSITORY,
-  cache = TaskPoolCoreConfiguration.TASK_CACHE,
-)
-class TaskAggregate() {
+@EventSourced(tagKey = "TaskAggregate", idType = String::class)
+class TaskAggregate @EntityCreator constructor() {
 
-  @AggregateIdentifier
   private lateinit var id: String
   internal lateinit var task: Task
 
@@ -34,23 +27,19 @@ class TaskAggregate() {
    * This a non-static handler for create command.
    * The aggregate is created manually to avoid duplication and then the handler is invoked.
    */
-  fun handle(command: CreateTaskCommand, metadata: MetaData) {
+  fun handle(command: CreateTaskCommand, metadata: Metadata, eventAppender: EventAppender) {
     logger.debug { "Created new aggregate for task ${command.id}" }
-    AggregateLifecycle.apply(
-      Task.from(command).createdEvent().also { logger.debug { "Created task $it" } }
-    )
+    eventAppender.append(Task.from(command).createdEvent().also { logger.debug { "Created task $it" } })
   }
 
   /**
    * User assignment handler.
    */
   @CommandHandler
-  fun handle(command: AssignTaskCommand) {
+  fun handle(command: AssignTaskCommand, eventAppender: EventAppender) {
     if (!deleted && !completed) {
       if (task.assignee != command.assignee) {
-        AggregateLifecycle.apply(
-          task.assignedEvent(command.assignee).also { logger.debug { "Assigned task ${it.id} to ${it.assignee}" } }
-        )
+        eventAppender.append(task.assignedEvent(command.assignee).also { logger.debug { "Assigned task ${it.id} to ${it.assignee}" } })
       }
     }
   }
@@ -59,16 +48,12 @@ class TaskAggregate() {
    * Task completion handler.
    */
   @CommandHandler
-  fun handle(command: CompleteTaskCommand) {
+  fun handle(command: CompleteTaskCommand, eventAppender: EventAppender) {
     if (!deleted && !completed) {
       if (command.assignee != null) {
-        AggregateLifecycle.apply(
-          task.assignedEvent(command.assignee)
-        )
+        eventAppender.append(task.assignedEvent(command.assignee))
       }
-      AggregateLifecycle.apply(
-        task.completedEvent().also { logger.debug { "Completed task ${it.id} by $it.assignee" } }
-      )
+      eventAppender.append(task.completedEvent().also { logger.debug { "Completed task ${it.id} by $it.assignee" } })
     }
   }
 
@@ -76,11 +61,9 @@ class TaskAggregate() {
    * Task deletion handler.
    */
   @CommandHandler
-  fun handle(command: DeleteTaskCommand) {
+  fun handle(command: DeleteTaskCommand, eventAppender: EventAppender) {
     if (!deleted && !completed) {
-      AggregateLifecycle.apply(
-        task.deletedEvent(command.deleteReason).also { logger.debug { "Deleted task ${it.id} with reason ${it.deleteReason}" } }
-      )
+      eventAppender.append(task.deletedEvent(command.deleteReason).also { logger.debug { "Deleted task ${it.id} with reason ${it.deleteReason}" } })
     }
   }
 
@@ -88,13 +71,11 @@ class TaskAggregate() {
    * Handles task attribute update.
    */
   @CommandHandler
-  fun handle(command: UpdateAttributeTaskCommand) {
+  fun handle(command: UpdateAttributeTaskCommand, eventAppender: EventAppender) {
     if (!deleted && !completed) {
-      AggregateLifecycle.apply(
-        task.updateAttributesEvent(Task.from(command), command.enriched).also {
-          logger.debug { "Received updateAttributes intent for task $task.id of type ${command.javaClass}" }
-        }
-      )
+      eventAppender.append(task.updateAttributesEvent(Task.from(command), command.enriched).also {
+        logger.debug { "Received updateAttributes intent for task $task.id of type ${command.javaClass}" }
+      })
     }
   }
 
@@ -102,12 +83,10 @@ class TaskAggregate() {
    * Add candidate group.
    */
   @CommandHandler
-  fun handle(command: AddCandidateGroupsCommand) {
+  fun handle(command: AddCandidateGroupsCommand, eventAppender: EventAppender) {
     if (!deleted && !completed) {
       command.candidateGroups.map { groupId ->
-        AggregateLifecycle.apply(
-          task.addCandidateGroupEvent(groupId = groupId)
-        )
+        eventAppender.append(task.addCandidateGroupEvent(groupId = groupId))
       }
     }
   }
@@ -116,12 +95,10 @@ class TaskAggregate() {
    * Delete candidate group.
    */
   @CommandHandler
-  fun handle(command: DeleteCandidateGroupsCommand) {
+  fun handle(command: DeleteCandidateGroupsCommand, eventAppender: EventAppender) {
     if (!deleted && !completed) {
       command.candidateGroups.map { groupId ->
-        AggregateLifecycle.apply(
-          task.removeCandidateGroupEvent(groupId = groupId)
-        )
+        eventAppender.append(task.removeCandidateGroupEvent(groupId = groupId))
       }
     }
   }
@@ -130,12 +107,10 @@ class TaskAggregate() {
    * Add candidate user.
    */
   @CommandHandler
-  fun handle(command: AddCandidateUsersCommand) {
+  fun handle(command: AddCandidateUsersCommand, eventAppender: EventAppender) {
     if (!deleted && !completed) {
       command.candidateUsers.map { userId ->
-        AggregateLifecycle.apply(
-          task.addCandidateUserEvent(userId = userId)
-        )
+        eventAppender.append(task.addCandidateUserEvent(userId = userId))
       }
     }
   }
@@ -144,12 +119,10 @@ class TaskAggregate() {
    * Delete candidate user.
    */
   @CommandHandler
-  fun handle(command: DeleteCandidateUsersCommand) {
+  fun handle(command: DeleteCandidateUsersCommand, eventAppender: EventAppender) {
     if (!deleted && !completed) {
       command.candidateUsers.map { userId ->
-        AggregateLifecycle.apply(
-          task.removeCandidateUserEvent(userId = userId)
-        )
+        eventAppender.append(task.removeCandidateUserEvent(userId = userId))
       }
     }
   }
@@ -158,18 +131,14 @@ class TaskAggregate() {
    * Handles intent to claim the task (sent by the user).
    */
   @CommandHandler
-  fun handle(command: ClaimInteractionTaskCommand) {
+  fun handle(command: ClaimInteractionTaskCommand, eventAppender: EventAppender) {
     if (!deleted && !completed) {
       if (command.assignee != task.assignee) {
         // task is assigned to a different user, un-claim it first
         if (task.assignee != null) {
-          AggregateLifecycle.apply(
-            task.unclaimedEvent()
-          )
+          eventAppender.append(task.unclaimedEvent())
         }
-        AggregateLifecycle.apply(
-          task.claimedEvent(command.assignee)
-        )
+        eventAppender.append(task.claimedEvent(command.assignee))
       }
     }
   }
@@ -178,11 +147,9 @@ class TaskAggregate() {
    * Handles intent to un-claim the task (sent by the user).
    */
   @CommandHandler
-  fun handle(command: UnclaimInteractionTaskCommand) {
+  fun handle(command: UnclaimInteractionTaskCommand, eventAppender: EventAppender) {
     if (!deleted && !completed && task.assignee != null) {
-      AggregateLifecycle.apply(
-        task.unclaimedEvent()
-      )
+      eventAppender.append(task.unclaimedEvent())
     }
   }
 
@@ -190,7 +157,7 @@ class TaskAggregate() {
    * Handles intent to complete the task (sent by the user).
    */
   @CommandHandler
-  fun handle(command: CompleteInteractionTaskCommand) {
+  fun handle(command: CompleteInteractionTaskCommand, eventAppender: EventAppender) {
     if (!deleted && !completed) {
 
       if (command.assignee != null) {
@@ -200,19 +167,13 @@ class TaskAggregate() {
 
           if (task.assignee != null) {
             // task is assigned, but to a different user, un-claim it first.
-            AggregateLifecycle.apply(
-              task.unclaimedEvent()
-            )
+            eventAppender.append(task.unclaimedEvent())
           }
           // Smart cast is not possible here, because it is a public API declared in a different module.
-          AggregateLifecycle.apply(
-            task.claimedEvent(command.assignee!!)
-          )
+          eventAppender.append(task.claimedEvent(command.assignee!!))
         }
       }
-      AggregateLifecycle.apply(
-        task.markToBeCompletedEvent(command.payload)
-      )
+      eventAppender.append(task.markToBeCompletedEvent(command.payload))
     }
   }
 
@@ -220,11 +181,9 @@ class TaskAggregate() {
    * Handles intent to defer the task (sent by the user).
    */
   @CommandHandler
-  fun handle(command: DeferInteractionTaskCommand) {
+  fun handle(command: DeferInteractionTaskCommand, eventAppender: EventAppender) {
     if (!deleted && !completed) {
-      AggregateLifecycle.apply(
-        task.deferredEvent(command.followUpDate)
-      )
+      eventAppender.append(task.deferredEvent(command.followUpDate))
     }
   }
 
@@ -232,11 +191,9 @@ class TaskAggregate() {
    * Handles intent to undefer the task (sent by the user).
    */
   @CommandHandler
-  fun handle(command: UndeferInteractionTaskCommand) {
+  fun handle(command: UndeferInteractionTaskCommand, eventAppender: EventAppender) {
     if (!deleted && !completed) {
-      AggregateLifecycle.apply(
-        task.undeferredEvent()
-      )
+      eventAppender.append(task.undeferredEvent())
     }
   }
 
@@ -281,3 +238,5 @@ class TaskAggregate() {
     this.deleted = true
   }
 }
+
+private val logger = KotlinLogging.logger {}

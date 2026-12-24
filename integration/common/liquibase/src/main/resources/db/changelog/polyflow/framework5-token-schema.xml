@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.1.xsd">
+  <property name="polyflow.axon5.token-table" value="token_entry" dbms="mariadb,postgresql"/>
+  <property name="polyflow.axon5.token-table" value="TOKEN_ENTRY" dbms="h2,mssql,oracle"/>
+  <property name="polyflow.axon5.mask-column" value="mask" dbms="postgresql"/>
+  <property name="polyflow.axon5.mask-column" value="MASK" dbms="h2,mariadb,mssql,oracle"/>
+  <!-- Existing populated stores require the separate, explicitly invoked upgrade first. -->
+  <preConditions onFail="HALT" onError="HALT" onFailMessage="Populated Axon 4 token store: run the offline token upgrade before starting Framework 5.">
+    <or>
+      <not><tableExists tableName="${polyflow.axon5.token-table}"/></not>
+      <and>
+        <columnExists tableName="${polyflow.axon5.token-table}" columnName="${polyflow.axon5.mask-column}"/>
+        <not><customPrecondition className="io.holunda.polyflow.liquibase.migration.TokenMaskIsNullable"/></not>
+      </and>
+      <and>
+        <not><columnExists tableName="${polyflow.axon5.token-table}" columnName="${polyflow.axon5.mask-column}"/></not>
+        <sqlCheck expectedResult="0">select count(*) from ${polyflow.axon5.token-table}</sqlCheck>
+      </and>
+    </or>
+  </preConditions>
+  <changeSet id="framework5-token-mask" author="Holunda" logicalFilePath="db/changelog/polyflow/framework5-token-schema.xml">
+    <preConditions onFail="MARK_RAN" onError="HALT">
+      <not><columnExists tableName="${polyflow.axon5.token-table}" columnName="${polyflow.axon5.mask-column}"/></not>
+    </preConditions>
+    <addColumn tableName="${polyflow.axon5.token-table}">
+      <column name="${polyflow.axon5.mask-column}" type="int"><constraints nullable="false"/></column>
+    </addColumn>
+  </changeSet>
+</databaseChangeLog>

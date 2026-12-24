@@ -3,11 +3,11 @@ package io.holunda.polyflow.view.mongo
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.holunda.polyflow.view.mongo.task.TaskDocument
 import jakarta.annotation.PostConstruct
-import org.axonframework.eventhandling.tokenstore.TokenStore
-import org.axonframework.extensions.mongo.DefaultMongoTemplate
-import org.axonframework.extensions.mongo.MongoTemplate
-import org.axonframework.extensions.mongo.eventsourcing.tokenstore.MongoTokenStore
-import org.axonframework.serialization.Serializer
+import org.axonframework.messaging.eventhandling.processing.streaming.token.store.TokenStore
+import org.axonframework.extension.spring.config.EventHandlerSelector
+import org.axonframework.extension.spring.config.EventProcessorDefinition
+import org.axonframework.messaging.eventhandling.processing.streaming.token.store.inmemory.InMemoryTokenStore
+import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.domain.EntityScan
@@ -15,7 +15,6 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.ComponentScan
 import org.springframework.context.annotation.Configuration
-import org.springframework.data.mongodb.MongoDatabaseFactory
 import org.springframework.data.mongodb.core.convert.MappingMongoConverter
 import org.springframework.data.mongodb.repository.config.EnableReactiveMongoRepositories
 import java.time.Clock
@@ -36,6 +35,11 @@ class TaskPoolMongoViewConfiguration {
    * Collection names.
    */
   companion object {
+    /**
+     * Token store for the Mongo processor; defaults to JPA and can be overridden by name.
+     */
+    const val TOKEN_STORE = "mongoViewTokenStore"
+
     const val COLLECTION_TOKENS = "tracking-tokens"
     const val COLLECTION_EVENTS = "domain-events"
     const val COLLECTION_SAGAS = "sagas"
@@ -58,37 +62,15 @@ class TaskPoolMongoViewConfiguration {
   fun clock(): Clock = Clock.systemUTC()
 
   /**
-   * Axon Mongo template configuration.
+   * Registers the Mongo projection processor using the selected named durable token store.
    */
   @Bean
-  @ConditionalOnMissingBean
-  fun configureAxonMongoTemplate(databaseFactory: MongoDatabaseFactory): MongoTemplate =
-    DefaultMongoTemplate
-      .builder()
-      .mongoDatabase(databaseFactory.mongoDatabase)
-      .trackingTokensCollectionName(COLLECTION_TOKENS)
-      // these collections are configured, but not used on the client side.
-      .domainEventsCollectionName(COLLECTION_EVENTS)
-      .sagasCollectionName(COLLECTION_SAGAS)
-      .snapshotEventsCollectionName(COLLECTION_SNAPSHOTS)
-      .build()
-
-  /**
-   * Axon Mongo Token store configuration.
-   */
-  @Bean
-  @ConditionalOnMissingBean
-  fun configureAxonMongoTokenStore(
-    mongoTemplate: MongoTemplate,
-    properties: TaskPoolMongoViewProperties,
-    serializer: Serializer
-  ): TokenStore =
-    MongoTokenStore
-      .builder()
-      .ensureIndexes(properties.indexes.tokenStore)
-      .mongoTemplate(mongoTemplate)
-      .serializer(serializer)
-      .build()
+  fun mongoViewEventProcessor(@Qualifier(TOKEN_STORE) tokenStore: TokenStore): EventProcessorDefinition {
+    require(tokenStore !is InMemoryTokenStore) { "Mongo view requires a durable '$TOKEN_STORE' bean; InMemoryTokenStore is not supported." }
+    return EventProcessorDefinition.pooledStreaming(MongoViewService.PROCESSING_GROUP)
+      .assigningHandlers(EventHandlerSelector.matchesNamespaceOnType(MongoViewService.PROCESSING_GROUP))
+      .customized { it.tokenStore(tokenStore) }
+  }
 
   /**
    * Mongo Type Mapping.

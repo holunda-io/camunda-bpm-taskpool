@@ -96,7 +96,7 @@ to console (success is logged in `DEBUG` log level, errors are using `ERROR` log
 
 In some situations it is required to take care of command outcome. A prominent example is to include a metric for command dispatching errors into monitoring.
 You can provide custom handlers for successful and failed command outcomes. To do so, provide a Spring bean that implements
-the `CommandSuccessHandler`and `CommandErrorHandler` accordingly.
+the `CommandSuccessHandler` and `CommandErrorHandler` accordingly.
 
 Here is an example, how such a handler may look like:
 
@@ -104,13 +104,28 @@ Here is an example, how such a handler may look like:
 @Bean
 @Primary
 fun taskCommandErrorHandler(): CommandErrorHandler = object : LoggingTaskCommandErrorHandler(logger) {
-    override fun apply(commandMessage: Any, commandResultMessage: CommandResultMessage<out Any?>) {
+    override fun apply(commandMessage: Any, failure: Throwable) {
       logger.info { "<--------- CUSTOM ERROR HANDLER REPORT --------->" }
-      super.apply(commandMessage, commandResultMessage)
+      super.apply(commandMessage, failure)
       logger.info { "<------------------- END ----------------------->" }
     }
   }
 ```
+
+### Framework 5 command outcomes
+
+Success handlers receive the native, non-generic `CommandResultMessage`. Read typed result payloads with
+`payloadAs(MyResult::class.java)`. Error handlers receive `Throwable` directly, including overrides of
+`LoggingTaskCommandErrorHandler.apply` as shown above.
+
+The gateway sends each command after the previous result and callback complete. A failed command result
+invokes the error callback and allows later commands to proceed. An immediate first-dispatch exception
+propagates to the caller, including a surrounding transaction. Disabled sending invokes no command
+callbacks. Existing command messages retain their payload, type and metadata when dispatched.
+
+Transaction-aware accumulation keeps the existing `send-within-transaction` setting and clears buffered
+commands on transaction completion, including rollback. No stored-event or tracking-token changes are
+performed by this sender migration.
 
 ### Message codes
 

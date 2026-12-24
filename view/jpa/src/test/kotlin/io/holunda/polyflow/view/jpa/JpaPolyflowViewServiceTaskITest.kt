@@ -1,7 +1,7 @@
 package io.holunda.polyflow.view.jpa
 
 import com.fasterxml.jackson.databind.ObjectMapper
-import io.holixon.axon.gateway.query.RevisionValue
+import io.holunda.polyflow.view.query.RevisionValue
 import io.holunda.camunda.taskpool.api.business.*
 import io.holunda.camunda.taskpool.api.task.TaskAssignedEngineEvent
 import io.holunda.camunda.taskpool.api.task.TaskAttributeUpdatedEngineEvent
@@ -18,10 +18,10 @@ import io.holunda.polyflow.view.query.task.*
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.tuple
 import org.assertj.core.data.MapEntry
-import org.axonframework.messaging.MetaData
-import org.axonframework.queryhandling.GenericSubscriptionQueryUpdateMessage
-import org.axonframework.queryhandling.QueryUpdateEmitter
-import org.axonframework.queryhandling.SubscriptionQueryUpdateMessage
+import org.axonframework.messaging.core.Metadata
+import org.axonframework.messaging.queryhandling.GenericSubscriptionQueryUpdateMessage
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.queryhandling.SubscriptionQueryUpdateMessage
 import org.camunda.bpm.engine.variable.Variables.createVariables
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -96,7 +96,8 @@ internal class JpaPolyflowViewServiceTaskITest {
         candidateUsers = setOf("kermit"),
         candidateGroups = setOf("muppets"),
         dueDate = Date.from(now)
-      ), metaData = MetaData.emptyInstance()
+      ), metaData = Metadata.emptyInstance(),
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewService.on(
@@ -112,7 +113,8 @@ internal class JpaPolyflowViewServiceTaskITest {
         candidateUsers = setOf("kermit"),
         candidateGroups = setOf("muppets"),
         assignee = "kermit"
-      ), metaData = MetaData.emptyInstance()
+      ), metaData = Metadata.emptyInstance(),
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewService.on(
@@ -127,7 +129,8 @@ internal class JpaPolyflowViewServiceTaskITest {
         createTime = Date.from(Instant.now()),
         candidateUsers = setOf("piggy"),
         candidateGroups = setOf("muppets")
-      ), metaData = MetaData.emptyInstance()
+      ), metaData = Metadata.emptyInstance(),
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewService.on(
@@ -143,7 +146,8 @@ internal class JpaPolyflowViewServiceTaskITest {
         assignee = "piggy",
         candidateUsers = setOf("piggy"),
         candidateGroups = setOf("muppets")
-      ), metaData = MetaData.emptyInstance()
+      ), metaData = Metadata.emptyInstance(),
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     // for testing: fun query(query: TaskWithDataEntriesForIdQuery)
@@ -161,7 +165,8 @@ internal class JpaPolyflowViewServiceTaskITest {
         candidateUsers = setOf("luffy"),
         candidateGroups = setOf("strawhats"),
         dueDate = Date.from(now.plus(1, ChronoUnit.DAYS))
-      ), metaData = MetaData.emptyInstance()
+      ), metaData = Metadata.emptyInstance(),
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewDataEntryService.on(
@@ -185,7 +190,8 @@ internal class JpaPolyflowViewServiceTaskITest {
         )
       ),
       metaData = RevisionValue(revision = 1).toMetaData(),
-      now
+      now,
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     // for testing: fun query(query: TasksWithDataEntriesForUserQuery)
@@ -207,7 +213,8 @@ internal class JpaPolyflowViewServiceTaskITest {
         candidateUsers = setOf("zoro"),
         candidateGroups = setOf("strawhats"),
         dueDate = Date.from(now.plus(5, ChronoUnit.DAYS))
-      ), metaData = MetaData.emptyInstance()
+      ), metaData = Metadata.emptyInstance(),
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewDataEntryService.on(
@@ -230,7 +237,8 @@ internal class JpaPolyflowViewServiceTaskITest {
         )
       ),
       metaData = RevisionValue(revision = 1).toMetaData(),
-      now
+      now,
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewService.on(
@@ -247,7 +255,8 @@ internal class JpaPolyflowViewServiceTaskITest {
         },
         businessKey = "business-4",
         dueDate = Date.from(now.plus(5, ChronoUnit.DAYS))
-      ), metaData = MetaData.emptyInstance()
+      ), metaData = Metadata.emptyInstance(),
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     // task with luffy assigned without correlations
@@ -263,7 +272,8 @@ internal class JpaPolyflowViewServiceTaskITest {
             businessKey = "business-5",
             createTime = Date.from(Instant.now()),
             dueDate = Date.from(now.plus(5, ChronoUnit.DAYS))
-        ), metaData = MetaData.emptyInstance()
+        ), metaData = Metadata.emptyInstance(),
+      queryUpdateEmitter = queryUpdateEmitter
     )
   }
 
@@ -497,7 +507,7 @@ internal class JpaPolyflowViewServiceTaskITest {
         filters = listOf("key=dataEntry1", "key=dataEntry2", "key=dataEntryFoo")
       )
     )
-    assertThat(query.payload.elements).hasSize(2)
+    assertThat(query.requiredPayload<io.holunda.polyflow.view.query.data.DataEntriesQueryResult>().elements).hasSize(2)
   }
 
   @Test
@@ -557,7 +567,8 @@ internal class JpaPolyflowViewServiceTaskITest {
   @Test
   fun `query updates are sent`() {
     captureEmittedQueryUpdates()
-    assertThat(emittedQueryUpdates).hasSize(46)
+    // Four task changes emit ten query types each; two data changes emit four each.
+    assertThat(emittedQueryUpdates).hasSize(48)
 
     assertThat(emittedQueryUpdates.filter { it.queryType == TaskForIdQuery::class.java && it.asTask().id == id }).hasSize(2)
     assertThat(emittedQueryUpdates.filter { it.queryType == TaskForIdQuery::class.java && it.asTask().id == id2 }).hasSize(2)
@@ -653,7 +664,7 @@ internal class JpaPolyflowViewServiceTaskITest {
   private fun captureEmittedQueryUpdates(): List<QueryUpdate<Any>> {
     val queryTypeCaptor = argumentCaptor<Class<Any>>()
     val predicateCaptor = argumentCaptor<Predicate<Any>>()
-    val updateCaptor = argumentCaptor<SubscriptionQueryUpdateMessage<Any>>()
+    val updateCaptor = argumentCaptor<SubscriptionQueryUpdateMessage>()
     verify(queryUpdateEmitter, atLeast(0)).emit(queryTypeCaptor.capture(), predicateCaptor.capture(), updateCaptor.capture())
     clearInvocations(queryUpdateEmitter)
 
@@ -669,17 +680,17 @@ internal class JpaPolyflowViewServiceTaskITest {
 
   data class QueryUpdate<E>(val queryType: Class<E>, val predicate: Predicate<E>, val update: Any) {
     @Suppress("UNCHECKED_CAST")
-    fun asTask(): Task = (this.update as GenericSubscriptionQueryUpdateMessage<Task>).payload
+    fun asTask(): Task = (this.update as GenericSubscriptionQueryUpdateMessage).requiredPayload<Task>()
 
     @Suppress("UNCHECKED_CAST")
-    fun asTaskWithDataEntries(): TaskWithDataEntries = (this.update as GenericSubscriptionQueryUpdateMessage<TaskWithDataEntries>).payload
+    fun asTaskWithDataEntries(): TaskWithDataEntries = (this.update as GenericSubscriptionQueryUpdateMessage).requiredPayload<TaskWithDataEntries>()
 
     @Suppress("UNCHECKED_CAST")
-    fun asTaskQueryResult(): TaskQueryResult = (this.update as GenericSubscriptionQueryUpdateMessage<TaskQueryResult>).payload
+    fun asTaskQueryResult(): TaskQueryResult = (this.update as GenericSubscriptionQueryUpdateMessage).requiredPayload<TaskQueryResult>()
 
     @Suppress("UNCHECKED_CAST")
     fun asTaskWithDataEntriesQueryResult(): TasksWithDataEntriesQueryResult =
-      (this.update as GenericSubscriptionQueryUpdateMessage<TasksWithDataEntriesQueryResult>).payload
+      (this.update as GenericSubscriptionQueryUpdateMessage).requiredPayload<TasksWithDataEntriesQueryResult>()
 
   }
 

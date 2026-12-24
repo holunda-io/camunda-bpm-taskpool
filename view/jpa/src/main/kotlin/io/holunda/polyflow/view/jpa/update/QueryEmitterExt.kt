@@ -1,11 +1,13 @@
 package io.holunda.polyflow.view.jpa.update
 
-import io.holixon.axon.gateway.query.QueryResponseMessageResponseType
-import io.holixon.axon.gateway.query.RevisionValue
+import io.holunda.polyflow.view.query.QueryResponseMessages
+import io.holunda.polyflow.view.query.RevisionValue
 import io.holunda.polyflow.view.DataEntry
 import io.holunda.polyflow.view.ProcessDefinition
 import io.holunda.polyflow.view.ProcessInstance
 import io.holunda.polyflow.view.TaskWithDataEntries
+import io.holunda.polyflow.view.Task
+import io.holunda.polyflow.view.query.data.DataEntriesForDataEntryTypeQuery
 import io.holunda.polyflow.view.query.data.DataEntriesForUserQuery
 import io.holunda.polyflow.view.query.data.DataEntriesQuery
 import io.holunda.polyflow.view.query.data.DataEntriesQueryResult
@@ -14,7 +16,7 @@ import io.holunda.polyflow.view.query.process.ProcessDefinitionsStartableByUserQ
 import io.holunda.polyflow.view.query.process.ProcessInstanceQueryResult
 import io.holunda.polyflow.view.query.process.ProcessInstancesByStateQuery
 import io.holunda.polyflow.view.query.task.*
-import org.axonframework.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
 
 
 /**
@@ -25,7 +27,7 @@ fun QueryUpdateEmitter.updateProcessDefinitionQuery(entry: ProcessDefinition) {
   this.emit(
     ProcessDefinitionsStartableByUserQuery::class.java,
     { query -> query.applyFilter(entry) },
-    QueryResponseMessageResponseType.asSubscriptionUpdateMessage<ProcessDefinition>(
+    QueryResponseMessages.asSubscriptionUpdateMessage<List<ProcessDefinition>>(
       payload = listOf(entry)
     )
   )
@@ -41,7 +43,7 @@ fun QueryUpdateEmitter.updateDataEntryQuery(entry: DataEntry, revisionValue: Rev
   this.emit(
     DataEntriesForUserQuery::class.java,
     { query -> query.applyFilter(entry) },
-    QueryResponseMessageResponseType.asSubscriptionUpdateMessage(
+    QueryResponseMessages.asSubscriptionUpdateMessage(
       payload = DataEntriesQueryResult(elements = listOf(entry)),
       metaData = revisionValue.toMetaData()
     )
@@ -49,7 +51,15 @@ fun QueryUpdateEmitter.updateDataEntryQuery(entry: DataEntry, revisionValue: Rev
   this.emit(
     DataEntryForIdentityQuery::class.java,
     { query -> query.applyFilter(entry) },
-    QueryResponseMessageResponseType.asSubscriptionUpdateMessage(
+    QueryResponseMessages.asSubscriptionUpdateMessage(
+      payload = entry,
+      metaData = revisionValue.toMetaData()
+    )
+  )
+  this.emit(
+    DataEntriesForDataEntryTypeQuery::class.java,
+    { query -> query.applyFilter(entry) },
+    QueryResponseMessages.asSubscriptionUpdateMessage(
       payload = DataEntriesQueryResult(elements = listOf(entry)),
       metaData = revisionValue.toMetaData()
     )
@@ -57,7 +67,7 @@ fun QueryUpdateEmitter.updateDataEntryQuery(entry: DataEntry, revisionValue: Rev
   this.emit(
     DataEntriesQuery::class.java,
     { query -> query.applyFilter(entry) },
-    QueryResponseMessageResponseType.asSubscriptionUpdateMessage(
+    QueryResponseMessages.asSubscriptionUpdateMessage(
       payload = DataEntriesQueryResult(elements = listOf(entry)),
       metaData = revisionValue.toMetaData()
     )
@@ -72,7 +82,7 @@ fun QueryUpdateEmitter.updateProcessInstanceQuery(entry: ProcessInstance) {
   this.emit(
     ProcessInstancesByStateQuery::class.java,
     { query -> query.applyFilter(entry) },
-    QueryResponseMessageResponseType.asSubscriptionUpdateMessage<ProcessInstanceQueryResult>(
+    QueryResponseMessages.asSubscriptionUpdateMessage<ProcessInstanceQueryResult>(
       payload = ProcessInstanceQueryResult(listOf(entry))
     )
   )
@@ -87,7 +97,7 @@ fun QueryUpdateEmitter.updateTaskQuery(entry: TaskWithDataEntries) {
   this.emit(
     TaskForIdQuery::class.java,
     { query -> query.applyFilter(entry.task) },
-    QueryResponseMessageResponseType.asSubscriptionUpdateMessage<TaskWithDataEntries>(
+    QueryResponseMessages.asSubscriptionUpdateMessage<Task>(
       payload = entry.task
     )
   )
@@ -95,7 +105,7 @@ fun QueryUpdateEmitter.updateTaskQuery(entry: TaskWithDataEntries) {
   this.emit(
     TasksForApplicationQuery::class.java,
     { query -> query.applyFilter(entry.task) },
-    QueryResponseMessageResponseType.asSubscriptionUpdateMessage<TaskQueryResult>(
+    QueryResponseMessages.asSubscriptionUpdateMessage<TaskQueryResult>(
       payload = TaskQueryResult(elements = listOf(entry.task))
     )
   )
@@ -103,7 +113,7 @@ fun QueryUpdateEmitter.updateTaskQuery(entry: TaskWithDataEntries) {
   this.emit(
     TasksForUserQuery::class.java,
     { query -> query.applyFilter(entry.task) },
-    QueryResponseMessageResponseType.asSubscriptionUpdateMessage<TaskQueryResult>(
+    QueryResponseMessages.asSubscriptionUpdateMessage<TaskQueryResult>(
       payload = TaskQueryResult(elements = listOf(entry.task))
     )
   )
@@ -111,7 +121,7 @@ fun QueryUpdateEmitter.updateTaskQuery(entry: TaskWithDataEntries) {
   this.emit(
     TaskWithDataEntriesForIdQuery::class.java,
     { query -> query.applyFilter(entry) },
-    QueryResponseMessageResponseType.asSubscriptionUpdateMessage<TaskWithDataEntries>(
+    QueryResponseMessages.asSubscriptionUpdateMessage<TaskWithDataEntries>(
       payload = entry
     )
   )
@@ -119,7 +129,7 @@ fun QueryUpdateEmitter.updateTaskQuery(entry: TaskWithDataEntries) {
   this.emit(
     TasksWithDataEntriesForUserQuery::class.java,
     { query -> query.applyFilter(entry) },
-    QueryResponseMessageResponseType.asSubscriptionUpdateMessage<TasksWithDataEntriesQueryResult>(
+    QueryResponseMessages.asSubscriptionUpdateMessage<TasksWithDataEntriesQueryResult>(
       payload = TasksWithDataEntriesQueryResult(
         elements = listOf(entry)
       )

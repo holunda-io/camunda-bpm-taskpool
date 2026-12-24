@@ -4,6 +4,60 @@ on your scenario.
 !!! note
     We strongly recommend to use a clustered Mongo DB or Cosmos DB installation for persistence to avoid data loss.
 
+### Framework 5 processor tokens
+
+Mongo projections remain supported, but OSS Framework 5.4.3 does not supply a compatible Mongo token store.
+The [documented Mongo replacement](https://docs.axoniq.io/axon-framework-reference/development/mongo/)
+belongs to licensed Axoniq Framework 5.5+, outside this configuration.
+
+With Spring Boot auto-configuration enabled, Polyflow provides a JPA-backed
+`mongoViewTokenStore` when no application bean has that name. Mongo projections
+stay in MongoDB; only processor tokens use the relational database.
+
+For the default, add `spring-boot-starter-data-jpa` and a JDBC driver to the consuming
+application, configure its datasource/EntityManagerFactory, and provision a
+Framework 5 `TOKEN_ENTRY` schema including `MASK`. The token entity is registered
+by the default auto-configuration. Polyflow does not create a datasource or upgrade
+an existing token table automatically. With multiple persistence units, the
+injected EntityManagerFactory must be unambiguous (for example, primary). A
+manually configured persistence unit must include the native `TokenEntry` entity;
+its entity list is not automatically changed by Boot entity scanning.
+Use the native Axon Spring runtime configuration for processing-context transactions.
+
+To override the default, provide a durable native `TokenStore` bean named
+`mongoViewTokenStore`. For example, expose an already configured store:
+
+```kotlin
+@Bean(TaskPoolMongoViewConfiguration.TOKEN_STORE)
+fun mongoViewTokenStore(@Qualifier("durableProcessorTokenStore") store: TokenStore): TokenStore = store
+```
+
+Use `org.axonframework.messaging.eventhandling.processing.streaming.token.store.TokenStore`
+and `io.holunda.polyflow.view.mongo.TaskPoolMongoViewConfiguration` in the example.
+The existing `durableProcessorTokenStore` can be a compatible licensed Mongo token
+store configured by the application; Polyflow adds no licensed dependency. Align
+the Framework/distribution versions and verify the chosen implementation; an
+override alone does not establish binary or stored-token compatibility.
+
+A named override disables the JPA token default and its entity registration. An
+application using such an override need not add JPA solely for the Mongo view.
+A generically named store does not override this default. `InMemoryTokenStore`
+remains rejected; applications own the durability of custom/decorated stores.
+The default uses Axon's `JpaTokenStoreConfiguration.DEFAULT`; custom claim or node
+settings can be supplied through an application-created named store.
+
+JPA token writes and Mongo projection writes are separate transactions. This
+configuration does not provide an atomic transaction spanning both databases;
+handlers must tolerate redelivery.
+
+The native processor keeps the name `io.holunda.camunda.taskpool.view.mongo.service`. Replay waits for
+shutdown, token reset and restart in that order, with a 30-second bound and failure propagation.
+
+Existing documents in `tracking-tokens` remain untouched and are not automatically usable by another store.
+Before deployment, establish compatible token positions or deliberately plan projection replay/rebuild.
+The `indexes.token-store` property is retained for binding compatibility but no longer creates indexes;
+the selected backend manages its own schema and indexes.
+
 ### Configuration properties
 
 The configuration of View Mongo is performed via application properties of the component, that includes the `polyflow-view-mongo`. All configuration
@@ -49,7 +103,7 @@ polyflow:
 | `change-stream.clear-deleted-data-entries.timezone`     | Time zone to use for resolving the cron expression. Default: UTC.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Timezone                           | UTC                                | CET                                |
 | `change-stream.clear-deleted-data-entries.mode`         | How exactly should we clear deleted data entries.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | see [below](#clear-deleted-tasks)  | see [below](#clear-deleted-tasks)  | see [below](#clear-deleted-tasks)  |
 | `change-tracking-mode`                                  | Mode to use for event tracking.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | see [below](#change-tracking-mode) | see [below](#change-tracking-mode) | see [below](#change-tracking-mode) |
-| `indexes.token-store`                                   | Controls the index of the token store.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Boolean                            | true                               | false                              |
+| `indexes.token-store`                                   | Legacy setting; indexes are managed by the application-provided token store.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Boolean                            | true                               | false                              |
 
 
 ### Change Tracking Mode

@@ -2,12 +2,14 @@ package io.holunda.polyflow.taskpool.core.process
 
 import io.holunda.camunda.taskpool.api.process.instance.*
 import io.holunda.camunda.taskpool.api.task.ProcessReference
-import org.axonframework.test.aggregate.AggregateTestFixture
+import org.axonframework.eventsourcing.configuration.EventSourcedEntityModule
+import org.axonframework.eventsourcing.configuration.EventSourcingConfigurer
+import org.axonframework.test.fixture.AxonTestFixture
 import org.junit.jupiter.api.Test
 
 class ProcessInstanceAggregateTest {
 
-  private val fixture = AggregateTestFixture(ProcessInstanceAggregate::class.java)
+  private val fixture = AxonTestFixture.with(EventSourcingConfigurer.create().registerEntity(EventSourcedEntityModule.autodetected(String::class.java, ProcessInstanceAggregate::class.java)))
   private val sourceReference = ProcessReference(
     "id:1",
     "id:1",
@@ -32,9 +34,12 @@ class ProcessInstanceAggregateTest {
     )
 
     fixture
-      .givenNoPriorActivity()
-      .`when`(command)
-      .expectEvents(
+      .given()
+      .noPriorActivity()
+      .`when`()
+      .command(command)
+      .then()
+      .events(
         ProcessInstanceStartedEvent(
           command.processInstanceId,
           command.sourceReference,
@@ -42,8 +47,7 @@ class ProcessInstanceAggregateTest {
           command.startUserId,
           command.superInstanceId,
           command.startActivityId
-        )
-      )
+        ))
   }
 
   @Test
@@ -55,7 +59,8 @@ class ProcessInstanceAggregateTest {
     )
 
     fixture
-      .given(
+      .given()
+      .events(
         ProcessInstanceStartedEvent(
           "id:1",
           sourceReference,
@@ -63,15 +68,15 @@ class ProcessInstanceAggregateTest {
           "kermit",
           null,
           "start_event"
-        )
-      )
-      .`when`(command)
-      .expectEvents(
+        ))
+      .`when`()
+      .command(command)
+      .then()
+      .events(
         ProcessInstanceSuspendedEvent(
           command.processInstanceId,
           command.sourceReference,
-        )
-      )
+        ))
   }
 
 
@@ -84,7 +89,8 @@ class ProcessInstanceAggregateTest {
     )
 
     fixture
-      .given(
+      .given()
+      .events(
         ProcessInstanceStartedEvent(
           "id:1",
           sourceReference,
@@ -96,15 +102,15 @@ class ProcessInstanceAggregateTest {
         ProcessInstanceResumedEvent(
           command.processInstanceId,
           command.sourceReference,
-        )
-      )
-      .`when`(command)
-      .expectEvents(
+        ))
+      .`when`()
+      .command(command)
+      .then()
+      .events(
         ProcessInstanceResumedEvent(
           command.processInstanceId,
           command.sourceReference,
-        )
-      )
+        ))
   }
 
 
@@ -120,7 +126,8 @@ class ProcessInstanceAggregateTest {
     )
 
     fixture
-      .given(
+      .given()
+      .events(
         ProcessInstanceStartedEvent(
           "id:1",
           sourceReference,
@@ -128,18 +135,18 @@ class ProcessInstanceAggregateTest {
           "kermit",
           null,
           "start_event"
-        )
-      )
-      .`when`(command)
-      .expectEvents(
+        ))
+      .`when`()
+      .command(command)
+      .then()
+      .events(
         ProcessInstanceEndedEvent(
           command.processInstanceId,
           command.sourceReference,
           command.businessKey,
           command.superInstanceId,
           command.endActivityId
-        )
-      )
+        ))
   }
 
   @Test
@@ -155,7 +162,8 @@ class ProcessInstanceAggregateTest {
     )
 
     fixture
-      .given(
+      .given()
+      .events(
         ProcessInstanceStartedEvent(
           "id:1",
           sourceReference,
@@ -163,10 +171,11 @@ class ProcessInstanceAggregateTest {
           "kermit",
           null,
           "start_event"
-        )
-      )
-      .`when`(command)
-      .expectEvents(
+        ))
+      .`when`()
+      .command(command)
+      .then()
+      .events(
         ProcessInstanceCancelledEvent(
           command.processInstanceId,
           command.sourceReference,
@@ -174,8 +183,7 @@ class ProcessInstanceAggregateTest {
           command.superInstanceId,
           command.endActivityId,
           command.deleteReason
-        )
-      )
+        ))
   }
 
 }

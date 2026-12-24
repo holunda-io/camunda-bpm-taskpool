@@ -9,49 +9,46 @@ import io.holunda.camunda.taskpool.mapper.process.activateEvent
 import io.holunda.camunda.taskpool.mapper.process.unregisterEvent
 import io.holunda.camunda.taskpool.api.process.definition.RegisterProcessDefinitionCommand
 import io.holunda.camunda.taskpool.mapper.process.registerEvent
-import io.holunda.polyflow.taskpool.core.TaskPoolCoreConfiguration
-import org.axonframework.commandhandling.CommandHandler
-import org.axonframework.eventsourcing.EventSourcingHandler
-import org.axonframework.modelling.command.AggregateIdentifier
-import org.axonframework.modelling.command.AggregateLifecycle
-import org.axonframework.spring.stereotype.Aggregate
+import org.axonframework.eventsourcing.annotation.reflection.EntityCreator
+import org.axonframework.eventsourcing.annotation.EventSourcingHandler
+import org.axonframework.extension.spring.stereotype.EventSourced
+import org.axonframework.messaging.eventhandling.gateway.EventAppender
 
 /**
  * Command model responsible for commands on process definition.
  */
-@Aggregate(repository = TaskPoolCoreConfiguration.PROCESS_DEFINITION_AGGREGATE_REPOSITORY)
-class ProcessDefinitionAggregate() {
+@EventSourced(tagKey = "ProcessDefinitionAggregate", idType = String::class)
+class ProcessDefinitionAggregate @EntityCreator constructor() {
 
-  @AggregateIdentifier
   lateinit var processDefinitionId: String
 
   /**
    * Handles registration, no [CommandHandler] annotation, since we use an external handler.
    * @param command registration command.
    */
-  fun handle(command: RegisterProcessDefinitionCommand) {
-    AggregateLifecycle.apply(command.registerEvent())
+  fun handle(command: RegisterProcessDefinitionCommand, eventAppender: EventAppender) {
+    eventAppender.append(command.registerEvent())
   }
 
   /**
    * Applies the lifecycle event for a suspended definition.
    */
-  fun handle(command: SuspendProcessDefinitionCommand) {
-    AggregateLifecycle.apply(command.suspendEvent())
+  fun handle(command: SuspendProcessDefinitionCommand, eventAppender: EventAppender) {
+    eventAppender.append(command.suspendEvent())
   }
 
   /**
    * Applies the lifecycle event for an activated definition.
    */
-  fun handle(command: ActivateProcessDefinitionCommand) {
-    AggregateLifecycle.apply(command.activateEvent())
+  fun handle(command: ActivateProcessDefinitionCommand, eventAppender: EventAppender) {
+    eventAppender.append(command.activateEvent())
   }
 
   /**
    * Applies the lifecycle event for an unregistered definition.
    */
-  fun handle(command: UnregisterProcessDefinitionCommand) {
-    AggregateLifecycle.apply(command.unregisterEvent())
+  fun handle(command: UnregisterProcessDefinitionCommand, eventAppender: EventAppender) {
+    eventAppender.append(command.unregisterEvent())
   }
 
   /**

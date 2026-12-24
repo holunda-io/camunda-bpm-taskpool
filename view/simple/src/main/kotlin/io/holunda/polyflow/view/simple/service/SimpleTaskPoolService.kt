@@ -14,10 +14,10 @@ import io.holunda.polyflow.view.simple.updateMapFilterQuery
 import io.holunda.polyflow.view.sort.taskComparator
 import io.holunda.polyflow.view.sort.taskWithDataEntriesComparator
 import io.holunda.polyflow.view.task
-import org.axonframework.config.ProcessingGroup
-import org.axonframework.eventhandling.EventHandler
-import org.axonframework.queryhandling.QueryHandler
-import org.axonframework.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.core.annotation.Namespace
+import org.axonframework.messaging.eventhandling.annotation.EventHandler
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.queryhandling.annotation.QueryHandler
 import org.camunda.bpm.engine.variable.VariableMap
 import org.springframework.stereotype.Component
 import java.util.*
@@ -29,7 +29,7 @@ private val logger = KotlinLogging.logger {}
  * Simple in-memory implementation of the Task API.
  */
 @Component
-@ProcessingGroup(SimpleServiceViewProcessingGroup.PROCESSING_GROUP)
+@Namespace(SimpleServiceViewProcessingGroup.PROCESSING_GROUP)
 class SimpleTaskPoolService(
   private val queryUpdateEmitter: QueryUpdateEmitter,
   private val tasks: ConcurrentHashMap<String, Task> = ConcurrentHashMap<String, Task>(),
@@ -39,7 +39,6 @@ class SimpleTaskPoolService(
   /**
    * Retrieves a task for given task id.
    */
-  @QueryHandler
   @Deprecated("Deprecated in favour of Optional-version of the same query.", replaceWith = ReplaceWith("SimpleTaskPoolService.query(TaskForIdQuery)"))
   fun legacyQuery(query: TaskForIdQuery): Task? {
     logger.warn { "You are using deprecated API, consider to switch to query(TaskWithDataEntriesForIdQuery): Optional<TaskWithDataEntries>" }
@@ -69,7 +68,6 @@ class SimpleTaskPoolService(
     "Deprecated in favour of Optional-version of the same query.",
     replaceWith = ReplaceWith("SimpleTaskPoolService.query(TaskWithDataEntriesForIdQuery)")
   )
-  @QueryHandler
   fun legacyQuery(query: TaskWithDataEntriesForIdQuery): TaskWithDataEntries? {
     logger.warn { "You are using deprecated API, consider to switch to query(TaskWithDataEntriesForIdQuery): Optional<TaskWithDataEntries>" }
     return query(query).orElse(null)

@@ -2,21 +2,16 @@ package io.holunda.polyflow.taskpool.core
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import io.holunda.polyflow.bus.jackson.JsonAutoDetectAnyVisibility
-import io.holunda.polyflow.taskpool.core.process.ProcessDefinitionAggregate
-import io.holunda.polyflow.taskpool.core.process.ProcessInstanceAggregate
 import io.holunda.polyflow.taskpool.core.task.TaskAggregate
 import org.axonframework.common.caching.Cache
 import org.axonframework.common.caching.WeakReferenceCache
-import org.axonframework.eventsourcing.EventSourcingRepository
-import org.axonframework.eventsourcing.eventstore.EventStore
-import org.axonframework.messaging.annotation.ParameterResolverFactory
-import org.axonframework.modelling.command.Aggregate
-import org.axonframework.modelling.command.AggregateNotFoundException
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.ComponentScan
 import org.springframework.context.annotation.Configuration
-import java.util.*
+import org.axonframework.modelling.repository.Repository
+import org.axonframework.messaging.core.unitofwork.ProcessingContext
+import java.util.Optional
+import java.util.concurrent.CompletableFuture
 
 /**
  * Main configuration of the task pool core.
@@ -36,46 +31,9 @@ class TaskPoolCoreConfiguration {
   }
 
   /**
-   * Provide repository for task aggregates.
-   */
-  @Bean(TASK_AGGREGATE_REPOSITORY)
-  fun taskAggregateRepository(eventStore: EventStore, parameterResolverFactory: ParameterResolverFactory): EventSourcingRepository<TaskAggregate> {
-    return EventSourcingRepository
-      .builder(TaskAggregate::class.java)
-      .parameterResolverFactory(parameterResolverFactory)
-      .eventStore(eventStore)
-      .build()
-  }
-
-  /**
-   * Provide repository for process definition aggregates.
-   */
-  @Bean(PROCESS_DEFINITION_AGGREGATE_REPOSITORY)
-  fun processDefinitionAggregateRepository(eventStore: EventStore, parameterResolverFactory: ParameterResolverFactory): EventSourcingRepository<ProcessDefinitionAggregate> {
-    return EventSourcingRepository
-      .builder(ProcessDefinitionAggregate::class.java)
-      .parameterResolverFactory(parameterResolverFactory)
-      .eventStore(eventStore)
-      .build()
-  }
-
-  /**
-   * Provide repository for process instance aggregates.
-   */
-  @Bean(PROCESS_INSTANCE_AGGREGATE_REPOSITORY)
-  fun processInstanceAggregateRepository(eventStore: EventStore, parameterResolverFactory: ParameterResolverFactory): EventSourcingRepository<ProcessInstanceAggregate> {
-    return EventSourcingRepository
-      .builder(ProcessInstanceAggregate::class.java)
-      .parameterResolverFactory(parameterResolverFactory)
-      .eventStore(eventStore)
-      .build()
-  }
-
-  /**
    * Configures Jackson's object mapper.
    * @param object mapper to configure.
    */
-  @Autowired
   fun configureJackson(objectMapper: ObjectMapper) {
     objectMapper.configurePolyflowJacksonObjectMapperForTaskPool()
   }
@@ -88,16 +46,11 @@ class TaskPoolCoreConfiguration {
 }
 
 /**
- * Tries to load an aggregate for given identifier.
- * @param id aggregate identifier.
- * @return Optional result, if found.
+ * Loads entity state within the processing context, returning empty when no events exist.
+ * Repository and storage failures propagate to the returned future.
  */
-fun <T : Any> EventSourcingRepository<T>.loadOptional(id: String): Optional<Aggregate<T>> =
-  try {
-    Optional.of(this.load(id))
-  } catch (e: AggregateNotFoundException) {
-    Optional.empty()
-  }
+fun <T : Any> Repository<String, T>.loadOptional(id: String, context: ProcessingContext): CompletableFuture<Optional<T>> =
+  load(id, context).thenApply { Optional.ofNullable(it.entity()) }
 
 /**
  * Extending optional to be able to react on presence and absence with kotlin callback functions.

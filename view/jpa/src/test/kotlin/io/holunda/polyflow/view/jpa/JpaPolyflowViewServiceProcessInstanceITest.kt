@@ -57,7 +57,8 @@ internal class JpaPolyflowViewServiceProcessInstanceITest {
         startActivityId = "start",
         startUserId = "kermit",
         sourceReference = source
-      )
+      ),
+      queryUpdateEmitter = org.mockito.kotlin.mock()
     )
 
   }
@@ -72,8 +73,8 @@ internal class JpaPolyflowViewServiceProcessInstanceITest {
     val result = jpaPolyflowViewService.query(
       ProcessInstancesByStateQuery(states = setOf(ProcessInstanceState.RUNNING))
     )
-    assertThat(result.payload).isNotNull
-    val response: ProcessInstanceQueryResult = result.payload
+    assertThat(result.requiredPayload<ProcessInstanceQueryResult>()).isNotNull
+    val response: ProcessInstanceQueryResult = result.requiredPayload<ProcessInstanceQueryResult>()
     assertThat(response.elements).isNotEmpty
     assertThat(response.elements[0].processInstanceId).isEqualTo(instanceId)
     assertThat(response.elements[0].state).isEqualTo(ProcessInstanceState.RUNNING)
@@ -93,20 +94,21 @@ internal class JpaPolyflowViewServiceProcessInstanceITest {
       ProcessInstanceSuspendedEvent(
         processInstanceId = instanceId,
         sourceReference = source
-      )
+      ),
+      queryUpdateEmitter = org.mockito.kotlin.mock()
     )
 
     assertThat(
       jpaPolyflowViewService.query(
         ProcessInstancesByStateQuery(states = setOf(ProcessInstanceState.RUNNING))
-      ).payload.elements
+      ).requiredPayload<ProcessInstanceQueryResult>().elements
     ).isEmpty()
 
     val result = jpaPolyflowViewService.query(
       ProcessInstancesByStateQuery(states = setOf(ProcessInstanceState.SUSPENDED))
     )
-    assertThat(result.payload).isNotNull
-    val response: ProcessInstanceQueryResult = result.payload
+    assertThat(result.requiredPayload<ProcessInstanceQueryResult>()).isNotNull
+    val response: ProcessInstanceQueryResult = result.requiredPayload<ProcessInstanceQueryResult>()
     assertThat(response.elements).isNotEmpty
     assertThat(response.elements[0].processInstanceId).isEqualTo(instanceId)
     assertThat(response.elements[0].state).isEqualTo(ProcessInstanceState.SUSPENDED)
@@ -122,14 +124,15 @@ internal class JpaPolyflowViewServiceProcessInstanceITest {
       ProcessInstanceResumedEvent(
         processInstanceId = instanceId,
         sourceReference = source
-      )
+      ),
+      queryUpdateEmitter = org.mockito.kotlin.mock()
     )
 
     val runningAgain = jpaPolyflowViewService.query(
       ProcessInstancesByStateQuery(states = setOf(ProcessInstanceState.RUNNING))
     )
-    assertThat(runningAgain.payload).isNotNull
-    val responseRunning: ProcessInstanceQueryResult = runningAgain.payload
+    assertThat(runningAgain.requiredPayload<ProcessInstanceQueryResult>()).isNotNull
+    val responseRunning: ProcessInstanceQueryResult = runningAgain.requiredPayload<ProcessInstanceQueryResult>()
     assertThat(responseRunning.elements).isNotEmpty
     assertThat(responseRunning.elements[0].processInstanceId).isEqualTo(instanceId)
     assertThat(responseRunning.elements[0].state).isEqualTo(ProcessInstanceState.RUNNING)
@@ -154,20 +157,21 @@ internal class JpaPolyflowViewServiceProcessInstanceITest {
         businessKey = "new-key",
         deleteReason = "deleted",
         endActivityId = "intermediate"
-      )
+      ),
+      queryUpdateEmitter = org.mockito.kotlin.mock()
     )
 
     assertThat(
       jpaPolyflowViewService.query(
         ProcessInstancesByStateQuery(states = setOf(ProcessInstanceState.RUNNING))
-      ).payload.elements
+      ).requiredPayload<ProcessInstanceQueryResult>().elements
     ).isEmpty()
 
     val result = jpaPolyflowViewService.query(
       ProcessInstancesByStateQuery(states = setOf(ProcessInstanceState.CANCELLED))
     )
-    assertThat(result.payload).isNotNull
-    val response: ProcessInstanceQueryResult = result.payload
+    assertThat(result.requiredPayload<ProcessInstanceQueryResult>()).isNotNull
+    val response: ProcessInstanceQueryResult = result.requiredPayload<ProcessInstanceQueryResult>()
     assertThat(response.elements).isNotEmpty
     assertThat(response.elements[0].processInstanceId).isEqualTo(instanceId)
     assertThat(response.elements[0].state).isEqualTo(ProcessInstanceState.CANCELLED)
@@ -189,14 +193,15 @@ internal class JpaPolyflowViewServiceProcessInstanceITest {
         sourceReference = source,
         businessKey = "new-key",
         endActivityId = "end"
-      )
+      ),
+      queryUpdateEmitter = org.mockito.kotlin.mock()
     )
 
     val result = jpaPolyflowViewService.query(
       ProcessInstancesByStateQuery(states = setOf(ProcessInstanceState.FINISHED))
     )
-    assertThat(result.payload).isNotNull
-    val response: ProcessInstanceQueryResult = result.payload
+    assertThat(result.requiredPayload<ProcessInstanceQueryResult>()).isNotNull
+    val response: ProcessInstanceQueryResult = result.requiredPayload<ProcessInstanceQueryResult>()
     assertThat(response.elements).isNotEmpty
     assertThat(response.elements[0].processInstanceId).isEqualTo(instanceId)
     assertThat(response.elements[0].state).isEqualTo(ProcessInstanceState.FINISHED)

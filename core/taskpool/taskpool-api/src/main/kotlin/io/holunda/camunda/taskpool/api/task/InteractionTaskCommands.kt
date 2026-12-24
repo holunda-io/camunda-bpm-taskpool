@@ -1,14 +1,16 @@
 package io.holunda.camunda.taskpool.api.task
 
-import org.axonframework.modelling.command.TargetAggregateIdentifier
+import org.axonframework.messaging.commandhandling.annotation.Command
+import org.axonframework.modelling.annotation.TargetEntityId
 import org.camunda.bpm.engine.variable.VariableMap
 import java.util.*
 
 /**
  * Assign a user to the task.
  */
+@Command(routingKey = "id")
 data class ClaimInteractionTaskCommand(
-  @TargetAggregateIdentifier
+  @TargetEntityId
   override val id: String,
   override val sourceReference: SourceReference,
   override val taskDefinitionKey: String,
@@ -18,8 +20,9 @@ data class ClaimInteractionTaskCommand(
 /**
  * Un-assign a user from the task.
  */
+@Command(routingKey = "id")
 data class UnclaimInteractionTaskCommand(
-  @TargetAggregateIdentifier
+  @TargetEntityId
   override val id: String,
   override val sourceReference: SourceReference,
   override val taskDefinitionKey: String
@@ -28,8 +31,9 @@ data class UnclaimInteractionTaskCommand(
 /**
  * Complete a task using provided payload and an optional user (as assignee).
  */
+@Command(routingKey = "id")
 data class CompleteInteractionTaskCommand(
-  @TargetAggregateIdentifier
+  @TargetEntityId
   override val id: String,
   override val sourceReference: SourceReference,
   override val taskDefinitionKey: String,
@@ -40,8 +44,9 @@ data class CompleteInteractionTaskCommand(
 /**
  * Set follow-up date for the task.
  */
+@Command(routingKey = "id")
 data class DeferInteractionTaskCommand(
-  @TargetAggregateIdentifier
+  @TargetEntityId
   override val id: String,
   override val sourceReference: SourceReference,
   override val taskDefinitionKey: String,
@@ -51,8 +56,9 @@ data class DeferInteractionTaskCommand(
 /**
  * Set follow-up date for the task.
  */
+@Command(routingKey = "id")
 data class UndeferInteractionTaskCommand(
-  @TargetAggregateIdentifier
+  @TargetEntityId
   override val id: String,
   override val sourceReference: SourceReference,
   override val taskDefinitionKey: String

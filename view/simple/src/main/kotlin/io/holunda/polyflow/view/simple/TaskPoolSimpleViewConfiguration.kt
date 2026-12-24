@@ -5,10 +5,11 @@ import io.holunda.polyflow.view.query.FilterQuery
 import io.holunda.polyflow.view.query.QueryResult
 import io.holunda.polyflow.view.simple.service.SimpleServiceViewProcessingGroup
 import jakarta.annotation.PostConstruct
-import org.axonframework.config.EventProcessingConfigurer
-import org.axonframework.eventhandling.tokenstore.inmemory.InMemoryTokenStore
-import org.axonframework.queryhandling.QueryUpdateEmitter
-import org.springframework.beans.factory.annotation.Autowired
+import org.axonframework.messaging.eventhandling.processing.streaming.token.store.inmemory.InMemoryTokenStore
+import org.axonframework.extension.spring.config.EventHandlerSelector
+import org.axonframework.extension.spring.config.EventProcessorDefinition
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
+import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.ComponentScan
 import org.springframework.context.annotation.Configuration
 
@@ -27,12 +28,11 @@ class TaskPoolSimpleViewConfiguration {
    *
    * This is required to get independent from the globally configured token store (which is JPA, Mongo, or whatever).
    */
-  @Autowired
-  fun configure(eventProcessingConfigurer: EventProcessingConfigurer) {
-    val processorName = "in-mem-processor"
-    eventProcessingConfigurer.registerTokenStore(processorName) { InMemoryTokenStore() }
-    eventProcessingConfigurer.assignProcessingGroup(SimpleServiceViewProcessingGroup.PROCESSING_GROUP, processorName)
-  }
+  @Bean
+  fun simpleViewEventProcessor(): EventProcessorDefinition =
+    EventProcessorDefinition.pooledStreaming(SimpleServiceViewProcessingGroup.PROCESSOR_NAME)
+      .assigningHandlers(EventHandlerSelector.matchesNamespaceOnType(SimpleServiceViewProcessingGroup.PROCESSING_GROUP))
+      .customized { it.tokenStore(InMemoryTokenStore()) }
 
   /**
    * Logs a little.

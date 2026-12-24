@@ -2,8 +2,7 @@ package io.holunda.polyflow.view.jpa
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import jakarta.annotation.PostConstruct
-import org.axonframework.eventhandling.deadletter.jpa.DeadLetterEntry
-import org.axonframework.eventhandling.tokenstore.jpa.TokenEntry
+import org.axonframework.messaging.eventhandling.processing.streaming.token.store.jpa.TokenEntry
 import org.springframework.boot.autoconfigure.domain.EntityScan
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.ComponentScan
@@ -21,9 +20,7 @@ private val logger = KotlinLogging.logger {}
   basePackageClasses = [
     PolyflowJpaViewConfiguration::class,
     // for the token
-    TokenEntry::class,
-    // Dead letter
-    DeadLetterEntry::class
+    TokenEntry::class
   ]
 )
 @EnableJpaRepositories(

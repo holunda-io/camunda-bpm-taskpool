@@ -1,5 +1,6 @@
 package io.holunda.polyflow.liquibase
 
+import io.holunda.polyflow.liquibase.compatibility.AbstractLegacyEventMappingITest
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -8,6 +9,12 @@ import java.sql.DriverManager
 
 internal class H2LiquibaseProvisioningITest : AbstractLiquibaseTestFixture() {
   override fun jdbcUrl(databaseName: String) = "jdbc:h2:mem:$databaseName;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;USER=test;PASSWORD=$TEST_PASSWORD"
+
+  @Nested
+  inner class LegacyEvents : AbstractLegacyEventMappingITest(this@H2LiquibaseProvisioningITest, "h2")
+
+  @Nested
+  inner class TokenUpgrade : AbstractTokenUpgradeITest(this@H2LiquibaseProvisioningITest)
 
   @Nested
   inner class Core : AbstractCoreLiquibaseProvisioningITest(this@H2LiquibaseProvisioningITest, CORE_DATABASE)

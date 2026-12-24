@@ -1,7 +1,7 @@
 package io.holunda.polyflow.view.jpa
 
 import com.fasterxml.jackson.databind.ObjectMapper
-import io.holixon.axon.gateway.query.RevisionValue
+import io.holunda.polyflow.view.query.RevisionValue
 import io.holunda.camunda.taskpool.api.business.*
 import io.holunda.camunda.taskpool.api.business.AuthorizationChange.Companion.addGroup
 import io.holunda.camunda.taskpool.api.business.AuthorizationChange.Companion.addUser
@@ -14,11 +14,11 @@ import io.holunda.polyflow.view.query.data.DataEntriesQuery
 import io.holunda.polyflow.view.query.data.DataEntriesQueryResult
 import io.holunda.polyflow.view.query.data.DataEntryForIdentityQuery
 import org.assertj.core.api.Assertions.assertThat
-import org.axonframework.messaging.MetaData
-import org.axonframework.queryhandling.GenericSubscriptionQueryUpdateMessage
-import org.axonframework.queryhandling.QueryResponseMessage
-import org.axonframework.queryhandling.QueryUpdateEmitter
-import org.axonframework.queryhandling.SubscriptionQueryUpdateMessage
+import org.axonframework.messaging.core.Metadata
+import org.axonframework.messaging.queryhandling.GenericSubscriptionQueryUpdateMessage
+import org.axonframework.messaging.queryhandling.QueryResponseMessage
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.queryhandling.SubscriptionQueryUpdateMessage
 import org.camunda.bpm.engine.variable.Variables
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -103,7 +103,8 @@ internal class JpaPolyflowViewServiceDataEntryITest {
         )
       ),
       metaData = RevisionValue(revision = 1).toMetaData(),
-      now
+      now,
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewService.on(
@@ -127,7 +128,8 @@ internal class JpaPolyflowViewServiceDataEntryITest {
         )
       ),
       metaData = RevisionValue(revision = 2).toMetaData(),
-      now.plusSeconds(1)
+      now.plusSeconds(1),
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewService.on(
@@ -150,7 +152,8 @@ internal class JpaPolyflowViewServiceDataEntryITest {
         )
       ),
       metaData = RevisionValue(revision = 3).toMetaData(),
-      now.plusSeconds(2)
+      now.plusSeconds(2),
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewService.on(
@@ -173,8 +176,9 @@ internal class JpaPolyflowViewServiceDataEntryITest {
           logNotes = "Created the entry"
         )
       ),
-      metaData = MetaData.emptyInstance(),
-      now
+      metaData = Metadata.emptyInstance(),
+      now,
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewService.on(
@@ -197,8 +201,9 @@ internal class JpaPolyflowViewServiceDataEntryITest {
           logNotes = "Created the entry"
         )
       ),
-      metaData = MetaData.emptyInstance(),
-      now
+      metaData = Metadata.emptyInstance(),
+      now,
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewService.on(
@@ -212,7 +217,8 @@ internal class JpaPolyflowViewServiceDataEntryITest {
         ),
         state = ProcessingType.DELETED.of("Create error")
       ),
-      metaData = MetaData.emptyInstance()
+      metaData = Metadata.emptyInstance(),
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewService.on(
@@ -236,8 +242,9 @@ internal class JpaPolyflowViewServiceDataEntryITest {
         ),
         correlations = Variables.createVariables().addCorrelation("io.polyflow.test", id2)
       ),
-      metaData = MetaData.emptyInstance(),
-      now
+      metaData = Metadata.emptyInstance(),
+      now,
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     jpaPolyflowViewService.on(
@@ -261,8 +268,9 @@ internal class JpaPolyflowViewServiceDataEntryITest {
         ),
         correlations = Variables.createVariables().addCorrelation("io.polyflow.test", id2)
       ),
-      metaData = MetaData.emptyInstance(),
-      now.minusSeconds(1)
+      metaData = Metadata.emptyInstance(),
+      now.minusSeconds(1),
+      queryUpdateEmitter = queryUpdateEmitter
     )
   }
 
@@ -278,8 +286,8 @@ internal class JpaPolyflowViewServiceDataEntryITest {
     val result = jpaPolyflowViewService.query(
       DataEntryForIdentityQuery(entryType = "io.polyflow.test", entryId = id)
     )
-    assertThat(result.payload).isNotNull
-    assertTestDataEntry1(result.payload)
+    assertThat(result.requiredPayload<DataEntry>()).isNotNull
+    assertTestDataEntry1(result.requiredPayload<DataEntry>())
   }
 
   @Test
@@ -306,7 +314,7 @@ internal class JpaPolyflowViewServiceDataEntryITest {
     assertThat(
       jpaPolyflowViewService.query(
         DataEntriesForUserQuery(user = User("superman", groups = setOf("avengers")))
-      ).payload.elements
+      ).requiredPayload<DataEntriesQueryResult>().elements
     ).isEmpty()
 
   }
@@ -324,7 +332,8 @@ internal class JpaPolyflowViewServiceDataEntryITest {
         ),
         state = ProcessingType.DELETED.of("Create error")
       ),
-      metaData = MetaData.emptyInstance()
+      metaData = Metadata.emptyInstance(),
+      queryUpdateEmitter = queryUpdateEmitter
     )
   }
 
@@ -356,7 +365,7 @@ internal class JpaPolyflowViewServiceDataEntryITest {
       DataEntryForIdentityQuery(entryType = "io.polyflow.test", entryId = id3)
     )
     assertThat(result).isNotNull
-    assertThat(result.payload).isNull()
+    assertThat(result.payloadAs(DataEntry::class.java)).isNull()
   }
 
   @Test
@@ -365,7 +374,7 @@ internal class JpaPolyflowViewServiceDataEntryITest {
     val result = jpaPolyflowViewService.query(
       DataEntriesQuery(sort = listOf("+type", "-name"))
     )
-    assertThat(result.payload.elements.map { it.entryId }).containsExactly(id2, id, id4)
+    assertThat(result.requiredPayload<DataEntriesQueryResult>().elements.map { it.entryId }).containsExactly(id2, id, id4)
   }
 
   @Suppress("DEPRECATION")
@@ -375,7 +384,7 @@ internal class JpaPolyflowViewServiceDataEntryITest {
     val result = jpaPolyflowViewService.query(
       DataEntriesQuery(sort = "+name")
     )
-    assertThat(result.payload.elements.map { it.entryId }).containsExactly(id, id2, id4)
+    assertThat(result.requiredPayload<DataEntriesQueryResult>().elements.map { it.entryId }).containsExactly(id, id2, id4)
   }
 
   @Test
@@ -384,7 +393,7 @@ internal class JpaPolyflowViewServiceDataEntryITest {
       DataEntriesQuery(filters = listOf("key-int=2")) // key-int 2 is an attribute of data entry 2
     )
 
-    assertThat(result.payload.elements.map { it.entryId }).containsExactly(id2) // id4 is not found by correlation to id2, due to property
+    assertThat(result.requiredPayload<DataEntriesQueryResult>().elements.map { it.entryId }).containsExactly(id2) // id4 is not found by correlation to id2, due to property
   }
 
   @Test
@@ -393,7 +402,7 @@ internal class JpaPolyflowViewServiceDataEntryITest {
       DataEntryForIdentityQuery(entryType = "io.polyflow.test", entryId = id4)
     )
 
-    assertThat(result.payload.name).isEqualTo("Test Entry 4")
+    assertThat(result.requiredPayload<DataEntry>().name).isEqualTo("Test Entry 4")
   }
 
   @Test
@@ -411,15 +420,16 @@ internal class JpaPolyflowViewServiceDataEntryITest {
           logNotes = "Created the entry"
         ),
       ),
-      metaData = MetaData.emptyInstance()
+      metaData = Metadata.emptyInstance(),
+      queryUpdateEmitter = queryUpdateEmitter
     )
 
     val result = jpaPolyflowViewService.query(
       DataEntryForIdentityQuery(entryType = "io.polyflow.test", entryId = id4)
     )
 
-    assertThat(result.payload).matches { entry -> entry.protocol.all { it.username in listOf("SYSTEM", "ANONYMOUS") } }
-    assertThat(result.payload).matches { entry -> entry.authorizedUsers.isEmpty() }
+    assertThat(result.requiredPayload<DataEntry>()).matches { entry -> entry.protocol.all { it.username in listOf("SYSTEM", "ANONYMOUS") } }
+    assertThat(result.requiredPayload<DataEntry>()).matches { entry -> entry.authorizedUsers.isEmpty() }
   }
 
   @Test
@@ -428,7 +438,7 @@ internal class JpaPolyflowViewServiceDataEntryITest {
       DataEntriesForUserQuery(user = User("kermit", mutableSetOf("muppets")), involvementsOnly = true)
     )
 
-    assertThat(result.payload.elements.map { it.entryId }).containsExactly(id) // user is allowed to see two dataEntries but has only one involvement
+    assertThat(result.requiredPayload<DataEntriesQueryResult>().elements.map { it.entryId }).containsExactly(id) // user is allowed to see two dataEntries but has only one involvement
   }
 
   private fun <T : Any> query_updates_have_been_emitted(query: T, id: String, revision: Long) {
@@ -437,30 +447,30 @@ internal class JpaPolyflowViewServiceDataEntryITest {
     val updates = emittedQueryUpdates
       .filter { it.queryType == query::class.java }
       .filter { it.predicate.test(query) }
-      .map { it.update as GenericSubscriptionQueryUpdateMessage<*> }
-      .map { message -> (message.payload as DataEntriesQueryResult).elements.map { entry -> entry.entryId } to RevisionValue.fromMetaData(message.metaData).revision }
+      .map { it.update as GenericSubscriptionQueryUpdateMessage }
+      .map { message -> message.requiredPayload<DataEntriesQueryResult>().elements.map { entry -> entry.entryId } to RevisionValue.fromMetaData(message.metadata()).revision }
 
     assertThat(updates)
       .`as`("Query updates for query $query")
       .containsAnyElementsOf(listOf(listOf(id) to revision))
   }
 
-  private fun assertResultIsEmpty(result: QueryResponseMessage<DataEntriesQueryResult>) {
-    assertThat(result.payload.elements).isEmpty()
+  private fun assertResultIsEmpty(result: QueryResponseMessage) {
+    assertThat(result.requiredPayload<DataEntriesQueryResult>().elements).isEmpty()
   }
 
 
-  private fun assertResultIsTestEntry1(result: QueryResponseMessage<DataEntriesQueryResult>) {
-    assertThat(result.payload.elements.size).isEqualTo(1)
-    val dataEntry = result.payload.elements[0]
+  private fun assertResultIsTestEntry1(result: QueryResponseMessage) {
+    assertThat(result.requiredPayload<DataEntriesQueryResult>().elements.size).isEqualTo(1)
+    val dataEntry = result.requiredPayload<DataEntriesQueryResult>().elements[0]
     assertTestDataEntry1(dataEntry)
   }
 
-  private fun assertResultIsTestEntry1And2(result: QueryResponseMessage<DataEntriesQueryResult>) {
-    assertThat(result.payload.elements.size).isEqualTo(2)
-    assertThat(result.payload.elements.map { it.entryId }).containsExactlyInAnyOrder(id, id2)
-    assertTestDataEntry1(result.payload.elements.first { it.entryId == id })
-    assertTestDataEntry2(result.payload.elements.first { it.entryId == id2 })
+  private fun assertResultIsTestEntry1And2(result: QueryResponseMessage) {
+    assertThat(result.requiredPayload<DataEntriesQueryResult>().elements.size).isEqualTo(2)
+    assertThat(result.requiredPayload<DataEntriesQueryResult>().elements.map { it.entryId }).containsExactlyInAnyOrder(id, id2)
+    assertTestDataEntry1(result.requiredPayload<DataEntriesQueryResult>().elements.first { it.entryId == id })
+    assertTestDataEntry2(result.requiredPayload<DataEntriesQueryResult>().elements.first { it.entryId == id2 })
   }
 
 
@@ -491,7 +501,7 @@ internal class JpaPolyflowViewServiceDataEntryITest {
   private fun captureEmittedQueryUpdates(): List<QueryUpdate<Any>> {
     val queryTypeCaptor = argumentCaptor<Class<Any>>()
     val predicateCaptor = argumentCaptor<Predicate<Any>>()
-    val updateCaptor = argumentCaptor<SubscriptionQueryUpdateMessage<Any>>()
+    val updateCaptor = argumentCaptor<SubscriptionQueryUpdateMessage>()
     verify(queryUpdateEmitter, atLeast(0)).emit(queryTypeCaptor.capture(), predicateCaptor.capture(), updateCaptor.capture())
     clearInvocations(queryUpdateEmitter)
 

@@ -3,7 +3,9 @@ package io.holunda.polyflow.taskpool.core.task
 import io.holunda.camunda.taskpool.api.business.addCorrelation
 import io.holunda.camunda.taskpool.api.business.newCorrelations
 import io.holunda.camunda.taskpool.api.task.*
-import org.axonframework.test.aggregate.AggregateTestFixture
+import org.axonframework.eventsourcing.configuration.EventSourcedEntityModule
+import org.axonframework.eventsourcing.configuration.EventSourcingConfigurer
+import org.axonframework.test.fixture.AxonTestFixture
 import org.camunda.bpm.engine.variable.Variables
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -12,7 +14,7 @@ import java.util.*
 class TaskAggregateDeferTest {
 
 
-  private val fixture: AggregateTestFixture<TaskAggregate> = AggregateTestFixture(TaskAggregate::class.java)
+  private val fixture: AxonTestFixture = AxonTestFixture.with(EventSourcingConfigurer.create().registerEntity(EventSourcedEntityModule.autodetected(String::class.java, TaskAggregate::class.java)))
   private lateinit var now: Date
 
   private val processReference = ProcessReference(
@@ -33,7 +35,8 @@ class TaskAggregateDeferTest {
   @Test
   fun `should defer task`() {
     fixture
-      .given(
+      .given()
+      .events(
         TaskCreatedEngineEvent(
           id = "4711",
           name = "Foo",
@@ -51,14 +54,16 @@ class TaskAggregateDeferTest {
           payload = Variables.createVariables().putValueTyped("key", Variables.stringValue("value")),
           correlations = newCorrelations().addCorrelation("Request", "business123")
         ))
-      .`when`(
+      .`when`()
+      .command(
         DeferInteractionTaskCommand(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo",
           followUpDate = now
         ))
-      .expectEvents(
+      .then()
+      .events(
         TaskDeferredEvent(
           id = "4711",
           sourceReference = processReference,
@@ -71,7 +76,8 @@ class TaskAggregateDeferTest {
   @Test
   fun `should undefer task`() {
     fixture
-      .given(
+      .given()
+      .events(
         TaskCreatedEngineEvent(
           id = "4711",
           name = "Foo",
@@ -96,26 +102,28 @@ class TaskAggregateDeferTest {
           followUpDate = now,
           formKey = "some"
         ))
-      .`when`(
+      .`when`()
+      .command(
         UndeferInteractionTaskCommand(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo"
         ))
-      .expectEvents(
+      .then()
+      .events(
         TaskUndeferredEvent(
           id = "4711",
           sourceReference = processReference,
           taskDefinitionKey = "foo",
-          formKey = "some")
-      )
+          formKey = "some"))
   }
 
 
   @Test
   fun `should not undefer task if already deleted`() {
     fixture
-      .given(
+      .given()
+      .events(
         TaskCreatedEngineEvent(
           id = "4711",
           name = "Foo",
@@ -144,18 +152,19 @@ class TaskAggregateDeferTest {
           sourceReference = processReference,
           deleteReason = "Test delete"
         ))
-      .`when`(
+      .`when`()
+      .command(
         UndeferInteractionTaskCommand(
           id = "4711", sourceReference = processReference, taskDefinitionKey = "foo"
-        )
-      ).expectNoEvents()
+        )).then().noEvents()
   }
 
   @Test
   fun `should not undefer task if already completed`() {
 
     fixture
-      .given(
+      .given()
+      .events(
         TaskCreatedEngineEvent(
           id = "4711",
           name = "Foo",
@@ -183,18 +192,20 @@ class TaskAggregateDeferTest {
           businessKey = "business123",
           sourceReference = processReference
         ))
-      .`when`(
+      .`when`()
+      .command(
         UndeferInteractionTaskCommand(
           id = "4711", sourceReference = processReference, taskDefinitionKey = "foo"
-        )
-      )
-      .expectNoEvents()
+        ))
+      .then()
+      .noEvents()
   }
 
   @Test
   fun `should not defer task if already deleted`() {
     fixture
-      .given(
+      .given()
+      .events(
         TaskCreatedEngineEvent(
           id = "4711",
           name = "Foo",
@@ -223,18 +234,19 @@ class TaskAggregateDeferTest {
           sourceReference = processReference,
           deleteReason = "Test delete"
         ))
-      .`when`(
+      .`when`()
+      .command(
         DeferInteractionTaskCommand(
           id = "4711", sourceReference = processReference, taskDefinitionKey = "foo", followUpDate = now
-        )
-      ).expectNoEvents()
+        )).then().noEvents()
   }
 
   @Test
   fun `should not defer task if already completed`() {
 
     fixture
-      .given(
+      .given()
+      .events(
         TaskCreatedEngineEvent(
           id = "4711",
           name = "Foo",
@@ -262,11 +274,12 @@ class TaskAggregateDeferTest {
           businessKey = "business123",
           sourceReference = processReference
         ))
-      .`when`(
+      .`when`()
+      .command(
         DeferInteractionTaskCommand(
           id = "4711", sourceReference = processReference, taskDefinitionKey = "foo", followUpDate = now
-        )
-      )
-      .expectNoEvents()
+        ))
+      .then()
+      .noEvents()
   }
 }

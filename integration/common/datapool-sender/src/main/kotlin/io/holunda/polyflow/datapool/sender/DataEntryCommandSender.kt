@@ -2,8 +2,9 @@ package io.holunda.polyflow.datapool.sender
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.holunda.camunda.taskpool.api.business.*
-import org.axonframework.commandhandling.CommandResultMessage
-import org.axonframework.messaging.MetaData
+import org.axonframework.messaging.commandhandling.CommandResultMessage
+import org.axonframework.messaging.core.Metadata
+
 import java.util.function.BiFunction
 
 /**
@@ -11,7 +12,9 @@ import java.util.function.BiFunction
  */
 interface DataEntryCommandSender {
 
-  /** Logger instance for all implementations of this interface. */
+  /**
+   * Logger instance for all implementations of this interface.
+   */
   companion object {
     val logger = KotlinLogging.logger {}
   }
@@ -44,7 +47,7 @@ interface DataEntryCommandSender {
     } else {
       listOf()
     },
-    metaData: MetaData = MetaData.emptyInstance()
+    metaData: Metadata = Metadata.emptyInstance()
   )
 
   /**
@@ -71,29 +74,29 @@ interface DataEntryCommandSender {
    * @param command command to send.
    * @param metaData meta data, will default to empty metadata.
    */
-  fun sendDataEntryChange(command: CreateOrUpdateDataEntryCommand, metaData: MetaData = MetaData.emptyInstance())
+  fun sendDataEntryChange(command: CreateOrUpdateDataEntryCommand, metaData: Metadata = Metadata.emptyInstance())
 
   /**
    * Sends a data entry delete command.
    * @param command command to send.
    * @param metaData meta data, will default to empty metadata.
    */
-  fun sendDataEntryDelete(command: DeleteDataEntryCommand, metaData: MetaData = MetaData.emptyInstance())
+  fun sendDataEntryDelete(command: DeleteDataEntryCommand, metaData: Metadata = Metadata.emptyInstance())
 
   /**
    * Sends a data entry anonymize command.
    * @param command command to send.
    * @param metaData meta data, will default to empty metadata.
    */
-  fun sendDataEntryAnonymize(command: AnonymizeDataEntryCommand, metaData: MetaData = MetaData.emptyInstance())
+  fun sendDataEntryAnonymize(command: AnonymizeDataEntryCommand, metaData: Metadata = Metadata.emptyInstance())
 }
 
 /**
  * Success handler for commands.
  */
-interface DataEntryCommandSuccessHandler : BiFunction<Any, CommandResultMessage<out Any?>, Unit>
+interface DataEntryCommandSuccessHandler : BiFunction<Any, CommandResultMessage, Unit>
 
 /**
  * Error handler for commands.
  */
-interface DataEntryCommandErrorHandler : BiFunction<Any, CommandResultMessage<out Any?>, Unit>
+interface DataEntryCommandErrorHandler : BiFunction<Any, Throwable, Unit>

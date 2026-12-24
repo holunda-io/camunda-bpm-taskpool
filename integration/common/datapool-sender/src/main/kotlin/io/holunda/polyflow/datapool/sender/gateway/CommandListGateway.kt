@@ -1,6 +1,6 @@
 package io.holunda.polyflow.datapool.sender.gateway
 
-import org.axonframework.commandhandling.CommandResultMessage
+import org.axonframework.messaging.commandhandling.CommandResultMessage
 import java.util.function.BiFunction
 
 /**
@@ -18,9 +18,9 @@ interface CommandListGateway {
 /**
  * Handler for command errors.
  */
-interface CommandErrorHandler : BiFunction<Any, CommandResultMessage<out Any?>, Unit>
+interface CommandErrorHandler : BiFunction<Any, Throwable, Unit>
 
 /**
  * Handler for command results.
  */
-interface CommandSuccessHandler : BiFunction<Any, CommandResultMessage<out Any?>, Unit>
+interface CommandSuccessHandler : BiFunction<Any, CommandResultMessage, Unit>

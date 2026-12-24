@@ -5,8 +5,8 @@ import io.holunda.camunda.taskpool.api.business.WithCorrelations
 import io.holunda.camunda.taskpool.api.business.newCorrelations
 import io.holunda.camunda.taskpool.api.task.SourceReference
 import io.holunda.camunda.taskpool.api.task.WithPayload
-import org.axonframework.modelling.command.TargetAggregateIdentifier
-import org.axonframework.serialization.Revision
+import org.axonframework.messaging.commandhandling.annotation.Command
+import org.axonframework.modelling.annotation.TargetEntityId
 import org.camunda.bpm.engine.variable.VariableMap
 import org.camunda.bpm.engine.variable.Variables
 
@@ -33,12 +33,12 @@ interface ProcessInstanceCommand : WithPayload, WithCorrelations {
 /**
  * Records that a process instance started in the engine.
  */
-@Revision("2")
+@Command(routingKey = "processInstanceId", version = "2")
 data class StartProcessInstanceCommand(
   /**
    * Identifies the process-instance aggregate.
    */
-  @TargetAggregateIdentifier override val processInstanceId: String,
+  @TargetEntityId override val processInstanceId: String,
   /**
    * Identifies the engine source of the process instance.
    */
@@ -81,12 +81,12 @@ abstract class EndProcessInstanceCommand : ProcessInstanceCommand
 /**
  * Records that a process instance finished normally or was internally terminated.
  */
-@Revision("2")
+@Command(routingKey = "processInstanceId", version = "2")
 data class FinishProcessInstanceCommand(
   /**
    * Identifies the process-instance aggregate.
    */
-  @TargetAggregateIdentifier override val processInstanceId: String,
+  @TargetEntityId override val processInstanceId: String,
   /**
    * Identifies the engine source of the process instance.
    */
@@ -120,12 +120,12 @@ data class FinishProcessInstanceCommand(
 /**
  * Records that a user or external actor cancelled a process instance.
  */
-@Revision("2")
+@Command(routingKey = "processInstanceId", version = "2")
 data class CancelProcessInstanceCommand(
   /**
    * Identifies the process-instance aggregate.
    */
-  @TargetAggregateIdentifier override val processInstanceId: String,
+  @TargetEntityId override val processInstanceId: String,
   /**
    * Identifies the engine source of the process instance.
    */
@@ -168,12 +168,12 @@ abstract class UpdateProcessInstanceCommand : ProcessInstanceCommand
 /**
  * Records that a process instance was suspended.
  */
-@Revision("2")
+@Command(routingKey = "processInstanceId", version = "2")
 data class SuspendProcessInstanceCommand(
   /**
    * Identifies the process-instance aggregate.
    */
-  @TargetAggregateIdentifier override val processInstanceId: String,
+  @TargetEntityId override val processInstanceId: String,
   /**
    * Identifies the engine source of the process instance.
    */
@@ -199,12 +199,12 @@ data class SuspendProcessInstanceCommand(
 /**
  * Records that a suspended process instance was resumed.
  */
-@Revision("2")
+@Command(routingKey = "processInstanceId", version = "2")
 data class ResumeProcessInstanceCommand(
   /**
    * Identifies the process-instance aggregate.
    */
-  @TargetAggregateIdentifier override val processInstanceId: String,
+  @TargetEntityId override val processInstanceId: String,
   /**
    * Identifies the engine source of the process instance.
    */

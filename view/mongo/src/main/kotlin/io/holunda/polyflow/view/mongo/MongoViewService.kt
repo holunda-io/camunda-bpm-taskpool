@@ -14,14 +14,13 @@ import io.holunda.polyflow.view.query.data.*
 import io.holunda.polyflow.view.query.task.*
 import jakarta.annotation.PostConstruct
 import jakarta.annotation.PreDestroy
-import org.axonframework.config.EventProcessingConfiguration
-import org.axonframework.config.ProcessingGroup
-import org.axonframework.eventhandling.EventHandler
-import org.axonframework.eventhandling.EventProcessor
-import org.axonframework.eventhandling.TrackingEventProcessor
-import org.axonframework.messaging.MetaData
-import org.axonframework.queryhandling.QueryHandler
-import org.axonframework.queryhandling.QueryUpdateEmitter
+import org.axonframework.common.configuration.Configuration as AxonConfiguration
+import org.axonframework.messaging.core.Metadata
+import org.axonframework.messaging.eventhandling.processing.streaming.StreamingEventProcessor
+import org.axonframework.messaging.eventhandling.annotation.EventHandler
+import org.axonframework.messaging.core.annotation.Namespace
+import org.axonframework.messaging.queryhandling.QueryUpdateEmitter
+import org.axonframework.messaging.queryhandling.annotation.QueryHandler
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.context.annotation.Bean
@@ -37,6 +36,7 @@ import java.time.Clock
 import java.time.Duration
 import java.util.*
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 
 /**
  * Configuration class for conditionally creating the MongoViewService.
@@ -59,7 +59,7 @@ class MongoViewServiceConfiguration {
     @Autowired(required = false)
     dataEntryChangeTracker: DataEntryChangeTracker?,
     queryUpdateEmitter: QueryUpdateEmitter,
-    configuration: EventProcessingConfiguration,
+    configuration: AxonConfiguration,
     clock: Clock
   ) = MongoViewService(
     properties,
@@ -80,7 +80,7 @@ private val logger = KotlinLogging.logger {}
  * Mongo-based projection.
  */
 @ComponentLike
-@ProcessingGroup(MongoViewService.PROCESSING_GROUP)
+@Namespace(MongoViewService.PROCESSING_GROUP)
 class MongoViewService(
   private val properties: TaskPoolMongoViewProperties,
   private val taskRepository: TaskRepository,
@@ -91,7 +91,7 @@ class MongoViewService(
   @Autowired(required = false)
   private val dataEntryChangeTracker: DataEntryChangeTracker?,
   private val queryUpdateEmitter: QueryUpdateEmitter,
-  private val configuration: EventProcessingConfiguration,
+  private val configuration: AxonConfiguration,
   private val clock: Clock
 ) : ReactiveTaskApi, ReactiveDataEntryApi {
 
@@ -145,7 +145,7 @@ class MongoViewService(
    * Retrieves a list of all data entries for current user.
    */
   @QueryHandler
-  override fun query(query: DataEntriesForUserQuery, metaData: MetaData): CompletableFuture<DataEntriesQueryResult> =
+  override fun query(query: DataEntriesForUserQuery, metaData: Metadata): CompletableFuture<DataEntriesQueryResult> =
     (if (query.involvementsOnly)
       dataEntryRepository
         .findAllForUserWithInvolvement(
@@ -162,7 +162,7 @@ class MongoViewService(
    * Retrieves a list of all data entries of given entry type and id.
    */
   @QueryHandler
-  override fun query(query: DataEntryForIdentityQuery, metaData: MetaData): CompletableFuture<DataEntry> =
+  override fun query(query: DataEntryForIdentityQuery, metaData: Metadata): CompletableFuture<DataEntry> =
     dataEntryRepository
       .findNotDeletedById(dataIdentityString(entryType = query.entryType, entryId = query.entryId))
       .map { it.dataEntry() }
@@ -172,7 +172,7 @@ class MongoViewService(
    * Retrieves a list of all data entries of given entry type (and optional id).
    */
   @QueryHandler
-  override fun query(query: DataEntriesForDataEntryTypeQuery, metaData: MetaData): CompletableFuture<DataEntriesQueryResult> =
+  override fun query(query: DataEntriesForDataEntryTypeQuery, metaData: Metadata): CompletableFuture<DataEntriesQueryResult> =
     dataEntryRepository
       .findAllByEntryType(query.entryType)
       .map { it.dataEntry() }
@@ -184,7 +184,7 @@ class MongoViewService(
    * Retrieves a list of all data entries.
    */
   @QueryHandler
-  override fun query(query: DataEntriesQuery, metaData: MetaData): CompletableFuture<DataEntriesQueryResult> =
+  override fun query(query: DataEntriesQuery, metaData: Metadata): CompletableFuture<DataEntriesQueryResult> =
     dataEntryRepository.findNotDeleted(sort(query.sort))
       .map { it.dataEntry() }
       .collectList()
@@ -288,7 +288,7 @@ class MongoViewService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: TaskCreatedEngineEvent, metaData: MetaData) {
+  fun on(event: TaskCreatedEngineEvent, metaData: Metadata) {
     logger.debug { "Task created $event received" }
     val task = task(event)
     taskRepository.save(task.taskDocument())
@@ -304,7 +304,7 @@ class MongoViewService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: TaskAssignedEngineEvent, metaData: MetaData) {
+  fun on(event: TaskAssignedEngineEvent, metaData: Metadata) {
     logger.debug { "Task assigned $event received" }
     taskRepository.findNotDeletedById(event.id)
       .retryIfEmpty { "Cannot update task '${event.id}' because it does not exist in the database" }
@@ -321,7 +321,7 @@ class MongoViewService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: TaskCompletedEngineEvent, metaData: MetaData) {
+  fun on(event: TaskCompletedEngineEvent, metaData: Metadata) {
     logger.debug { "Task completed $event received" }
     deleteTask(event.id, event.sourceReference.applicationName)
   }
@@ -331,7 +331,7 @@ class MongoViewService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: TaskDeletedEngineEvent, metaData: MetaData) {
+  fun on(event: TaskDeletedEngineEvent, metaData: Metadata) {
     logger.debug { "Task deleted $event received" }
     deleteTask(event.id, event.sourceReference.applicationName)
   }
@@ -359,7 +359,7 @@ class MongoViewService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: TaskAttributeUpdatedEngineEvent, metaData: MetaData) {
+  fun on(event: TaskAttributeUpdatedEngineEvent, metaData: Metadata) {
     logger.debug { "Task attributes updated $event received" }
     taskRepository.findNotDeletedById(event.id)
       .retryIfEmpty { "Cannot update task '${event.id}' because it does not exist in the database" }
@@ -376,7 +376,7 @@ class MongoViewService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: TaskCandidateGroupChanged, metaData: MetaData) {
+  fun on(event: TaskCandidateGroupChanged, metaData: Metadata) {
     logger.debug { "Task candidate groups changed $event received" }
     taskRepository.findNotDeletedById(event.id)
       .retryIfEmpty { "Cannot update task '${event.id}' because it does not exist in the database" }
@@ -393,7 +393,7 @@ class MongoViewService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: TaskCandidateUserChanged, metaData: MetaData) {
+  fun on(event: TaskCandidateUserChanged, metaData: Metadata) {
     logger.debug { "Task user groups changed $event received" }
     taskRepository.findNotDeletedById(event.id)
       .retryIfEmpty { "Cannot update task '${event.id}' because it does not exist in the database" }
@@ -410,7 +410,7 @@ class MongoViewService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: DataEntryCreatedEvent, metaData: MetaData) {
+  fun on(event: DataEntryCreatedEvent, metaData: Metadata) {
     logger.debug { "Business data entry created $event" }
     dataEntryRepository.save(event.toDocument())
       .then(updateDataEntryQuery(QueryDataIdentity(entryType = event.entryType, entryId = event.entryId)))
@@ -422,7 +422,7 @@ class MongoViewService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: DataEntryUpdatedEvent, metaData: MetaData) {
+  fun on(event: DataEntryUpdatedEvent, metaData: Metadata) {
     logger.debug { "Business data entry updated $event" }
     dataEntryRepository.findNotDeletedById(dataIdentityString(entryType = event.entryType, entryId = event.entryId))
       .map { oldEntry -> event.toDocument(oldEntry) }
@@ -437,7 +437,7 @@ class MongoViewService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: DataEntryDeletedEvent, metaData: MetaData) {
+  fun on(event: DataEntryDeletedEvent, metaData: Metadata) {
     logger.debug { "Business data entry deleted $event" }
     deleteDataEntry(dataIdentityString(entryType = event.entryType, entryId = event.entryId))
   }
@@ -447,7 +447,7 @@ class MongoViewService(
    */
   @Suppress("unused")
   @EventHandler
-  fun on(event: DataEntryAnonymizedEvent, metaData: MetaData) {
+  fun on(event: DataEntryAnonymizedEvent, metaData: Metadata) {
     logger.debug { "Business data entry anonymized $event" }
     dataEntryRepository.findNotDeletedById(dataIdentityString(entryType = event.entryType, entryId = event.entryId))
       .map { oldEntry -> event.toDocument(oldEntry) }.map { dataEntryRepository.save(it) }
@@ -475,17 +475,18 @@ class MongoViewService(
    * Just kept as example. Not needed, will be called automatically, because of the global index stored in mongo DB.
    */
   @Suppress("UNUSED")
-  fun restore() =
-    this.configuration
-      .eventProcessorByProcessingGroup<EventProcessor>(PROCESSING_GROUP)
-      .ifPresent {
-        if (it is TrackingEventProcessor) {
-          logger.info { "VIEW-MONGO-002: Starting mongo view event replay." }
-          it.shutDown()
-          it.resetTokens()
-          it.start()
-        }
+  fun restore() {
+    configuration.getModuleConfiguration("EventProcessor[$PROCESSING_GROUP]")
+      .flatMap { it.getOptionalComponent(StreamingEventProcessor::class.java, PROCESSING_GROUP) }
+      .ifPresent { processor ->
+        logger.info { "VIEW-MONGO-002: Starting mongo view event replay." }
+        processor.shutdown()
+          .thenCompose { processor.resetTokens() }
+          .thenCompose { processor.start() }
+          .orTimeout(30, TimeUnit.SECONDS)
+          .join()
       }
+  }
 
   private inline fun ifChangeTrackingByEventHandler(block: () -> Mono<Void>): Mono<Void> =
     if (properties.changeTrackingMode == ChangeTrackingMode.EVENT_HANDLER) block() else Mono.empty()
